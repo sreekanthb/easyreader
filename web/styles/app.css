@@ -1,17 +1,32 @@
 :root {
-  --accent: #2563eb;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --border: #e5e7eb;
-  --surface: #ffffff;
-  --canvas: #f3f4f6;
-  --warn-bg: #fef3c7;
-  --warn-text: #92400e;
-  --error: #b91c1c;
+  --accent: light-dark(#2563eb, #6ea8fe);
+  --on-accent: light-dark(#ffffff, #0b1a33);
+  --accent-bg: light-dark(#eff6ff, #1c2a40);
+  --accent-bg-strong: light-dark(#dbeafe, #223b61);
+  --accent-border: light-dark(#bfdbfe, #37598c);
+  --accent-text: light-dark(#1e40af, #b3d1ff);
+  --text: light-dark(#1f2937, #e3e5e9);
+  --muted: light-dark(#646b79, #a1a7b3);
+  --border: light-dark(#e5e7eb, #3b3f47);
+  --surface: light-dark(#ffffff, #202227);
+  --canvas: light-dark(#f3f4f6, #141518);
+  --warn-bg: light-dark(#fef3c7, #3f3110);
+  --warn-text: light-dark(#92400e, #f6d28b);
+  --error: light-dark(#b91c1c, #ff9592);
+  --toast-bg: light-dark(#111827, #3b4252);
+  --toast-text: #ffffff;
+  --placeholder: light-dark(#757575, #a1a7b3);
+  --backdrop: light-dark(rgb(0 0 0 / 35%), rgb(0 0 0 / 60%));
+  /* The ChatGPT button is black in both themes; on a dark page an outline sets it off. */
+  --siwc-bg: #000000;
+  --siwc-text: #ffffff;
+  --siwc-border: light-dark(#000000, #8b93a1);
 }
 
-/* More specific than the PDF.js stylesheet, which would follow the system into dark controls. */
+/* The theme comes from theme.js, not from the system. These are more specific than the PDF.js
+   stylesheet, which follows the system; its own `light-dark()` colours then follow the theme too. */
 html:root { color-scheme: only light; }
+html:root[data-theme="dark"] { color-scheme: only dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* PDF.js draws a border around pages that must not take from their size, or text and picture part. */
@@ -22,6 +37,7 @@ html, body { height: 100%; margin: 0; }
 body {
   display: grid;
   grid-template-rows: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr); /* a long title is cut and does not widen the page */
   color: var(--text);
   background: var(--surface);
   font: 14px/1.5 system-ui, sans-serif;
@@ -42,9 +58,19 @@ button {
   background: var(--surface);
   cursor: pointer;
 }
+button[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+}
 button:hover { border-color: var(--accent); }
-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-button.siwc { border-color: #000; background: #000; color: #fff; padding: 8px 16px; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+button.siwc {
+  padding: 8px 16px;
+  border-color: var(--siwc-border);
+  background: var(--siwc-bg);
+  color: var(--siwc-text);
+}
 button.link {
   padding: 0;
   border: 0;
@@ -61,8 +87,8 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 .tag {
   padding: 1px 6px;
   border-radius: 4px;
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--accent-bg-strong);
+  color: var(--accent-text);
   font-size: 12px;
 }
 
@@ -97,6 +123,17 @@ a { color: var(--accent); overflow-wrap: anywhere; }
   white-space: nowrap;
 }
 #provider-badge { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#theme-menu {
+  inset: 48px 12px auto auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+}
+#theme-menu:popover-open { display: grid; gap: 4px; }
+#theme-menu button { min-width: 120px; text-align: left; }
 #offline-banner { grid-row: 2; padding: 8px 12px; background: var(--warn-bg); color: var(--warn-text); }
 
 /* ---- Split view ---- */
@@ -122,6 +159,16 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 #reader-stage { position: relative; background: var(--canvas); }
 #reader-stage.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }
 #viewerContainer { position: absolute; inset: 0; overflow: auto; }
+
+/* Dark pages: only the drawn picture is filtered (paper to dark grey, ink to light, hues kept), and form
+   fields with it, whose text is drawn by the browser. The text layer above stays as it is. */
+html:not([data-theme="dark"]) #dark-pages { display: none; }
+html[data-pages="dark"] #viewer .page :is(canvas, input, select, textarea),
+html[data-theme="dark"] .diagram { filter: invert(0.9) hue-rotate(180deg); }
+/* What the filter makes of white, for pages that are not drawn yet. */
+html[data-pages="dark"] #viewer { --page-bg-color: #1a1a1a; }
+html[data-pages="dark"] #viewer .selection { background: rgb(96 165 250 / 0.35); }
+
 #dropzone {
   position: absolute;
   inset: 0;
@@ -214,7 +261,7 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 }
 .card > div:empty { display: none; }
 .card.flash { animation: flash 1.2s ease-out; }
-@keyframes flash { from { border-color: var(--accent); box-shadow: 0 0 0 3px #bfdbfe; } }
+@keyframes flash { from { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-border); } }
 .card-line { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
 .card-line .kind { color: var(--muted); }
 .card-line .controls { margin-left: auto; }
@@ -226,13 +273,19 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 .body pre { overflow: auto; padding: 8px; border-radius: 6px; background: var(--canvas); }
 .sources { font-size: 12px; }
 .badge { padding: 4px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-text); font-size: 12px; }
-.diagram { display: block; width: 100%; border: 1px solid var(--border); border-radius: 6px; }
+.diagram {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color-scheme: only light; /* the filter of the dark theme also turns the border dark */
+}
 .affiliation { color: var(--muted); }
 
 .chips, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chips-label { color: var(--muted); font-size: 12px; }
 .chip { max-width: 100%; border-radius: 999px; padding: 2px 10px; font-size: 12px; text-align: left; }
-.chip.question { background: #eff6ff; border-color: #bfdbfe; }
+.chip.question { background: var(--accent-bg); border-color: var(--accent-border); }
 .card > button { justify-self: start; }
 .error > * + * { margin: 8px 8px 0 0; }
 
@@ -428,15 +481,23 @@ dialog {
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
+  background: var(--surface);
   color: inherit;
 }
-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+dialog::backdrop { background: var(--backdrop); }
 dialog > header { display: flex; justify-content: space-between; align-items: center; }
 dialog > * + * { margin-top: 12px; }
 dialog section { padding-top: 12px; border-top: 1px solid var(--border); }
 dialog section > * + *, dialog form > * + * { margin-top: 8px; }
 dialog form label { display: grid; gap: 2px; }
-dialog form input, dialog form select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
+dialog form input, dialog form select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+::placeholder { color: var(--placeholder); }
 .choice { display: flex; gap: 6px; align-items: center; }
 .papers li { display: flex; gap: 8px; align-items: start; }
 .papers li > div { flex: 1; min-width: 0; }
@@ -448,8 +509,8 @@ dialog form input, dialog form select { width: 100%; padding: 6px 8px; border: 1
   padding: 10px 16px;
   border: 0;
   border-radius: 8px;
-  background: #111827;
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-text);
   transform: translateX(-50%);
 }
 
