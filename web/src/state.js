@@ -1,6 +1,8 @@
 const listeners = [];
 
 export const state = {
+  /** `{name}` while another paper is being opened, from the first click until `paper` is set; else null. */
+  opening: null,
   /** The open paper, or null. */
   paper: null,
   /** `{tldr, steps, concepts, keyrefs, done, error}`, or null before there is a reading plan. */

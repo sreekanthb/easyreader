@@ -66,6 +66,10 @@ export function initSplitter() {
 
 // ---- Messages and dialogs ----
 
+/** A spinner with a line of text, for content that is on its way. */
+export const loading = text => el('p', { className: 'loading', role: 'status' },
+  el('span', { className: 'spinner', ariaHidden: 'true' }), text);
+
 let toastTimer = 0;
 export function toast(message) {
   const box = $('toast');
