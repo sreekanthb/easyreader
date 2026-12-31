@@ -182,7 +182,7 @@ subscribe(patch => {
   if (!('paper' in patch || 'opening' in patch)) return;
   const { opening, paper } = state;
   const title = opening ? openingText(opening) : paper && nameOf(paper);
-  $('paper-title').textContent = title ?? APP_NAME;
+  $('paper-title').textContent = title ?? '';
   document.title = title ? `${title} — ${APP_NAME}` : APP_NAME;
   if (opening) $('opening-name').replaceChildren(loading(title));
 });
