@@ -1,0 +1,19 @@
+{
+  "name": "readpaperswithai",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/main.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "vendor": "node scripts/vendor-pdfjs.mjs",
+    "fixture": "node scripts/make-fixture-pdf.mjs"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

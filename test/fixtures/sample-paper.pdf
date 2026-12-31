@@ -1,0 +1,74 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [5 0 R 7 0 R 9 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 675 >>
+stream
+BT /F2 20 Tf 1 0 0 1 72 710 Tm (Tiny Networks for Zip Code Digits) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 680 Tm (Ada Example and Bob Sample) Tj ET
+BT /F2 12 Tf 1 0 0 1 72 652 Tm (Abstract) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 634 Tm (We train a small constrained network with backpropagation to read handwritten zip) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 617 Tm (code digits.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 600 Tm (Weight sharing reduces the number of free parameters. The network generalizes well) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 583 Tm ([1].) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 556 Tm (1 Introduction) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 536 Tm (Learning with backpropagation [2] scales to real images.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 343 >>
+stream
+BT /F2 13 Tf 1 0 0 1 72 710 Tm (2 Method) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 690 Tm (Each hidden unit applies a shared 5 by 5 kernel.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 673 Tm (Gradient descent minimizes mean squared error.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 646 Tm (3 Results) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 626 Tm (The test error rate is 5 percent.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 436 >>
+stream
+BT /F2 13 Tf 1 0 0 1 72 710 Tm (References) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 690 Tm ([1] Y. LeCun, B. Boser, J. Denker. Backpropagation applied to handwritten zip code) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 673 Tm (recognition. Neural Computation, 1989.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 656 Tm ([2] D. Rumelhart, G. Hinton, R. Williams. Learning representations by) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 639 Tm (back-propagating errors. Nature, 1986.) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000001188 00000 n 
+0000001324 00000 n 
+0000001718 00000 n 
+0000001855 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+2343
+%%EOF
