@@ -14,7 +14,7 @@
     "node": "^24.24.0 || >=26.15.1"
   },
   "scripts": {
-    "start": "node server/main.mjs",
+    "start": "node server/start.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "vendor": "node scripts/vendor-pdfjs.mjs",
     "fixture": "node scripts/make-fixture-pdf.mjs"

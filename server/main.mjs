@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { handleApi } from './api.mjs';
 import { accessCookie, hasAccess, readAccessKey, sameSecret } from './auth/access.mjs';
 import { HttpError, sendJson } from './http.mjs';
@@ -90,20 +88,5 @@ async function handle(ctx, req, res) {
     if (res.headersSent) res.destroy();
     else if (known) sendJson(res, error.status, { error: { code: error.code, message: error.message } });
     else sendJson(res, 500, { error: { code: 'internal', message: 'Internal server error.' } });
-  }
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const home = process.env.EASYREADER_HOME ?? path.join(os.homedir(), '.easyreader');
-  const port = Number(process.env.EASYREADER_PORT ?? 7272);
-  process.umask(0o077); // everything in the library is private
-  try {
-    const app = createApp({ home });
-    const { origin } = await listen(app, port);
-    console.log(`EasyReader → ${origin}/?key=${app.ctx.accessKey}`);
-  } catch (error) {
-    if (error.code !== 'EADDRINUSE') throw error;
-    console.error(`Port ${port} is in use. Set EASYREADER_PORT to another port.`);
-    process.exit(1);
   }
 }
