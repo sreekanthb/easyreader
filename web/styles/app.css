@@ -239,6 +239,10 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 /* ---- Plan and references ---- */
 
 .tldr { font-size: 15px; }
+
+/* Headings of the plan: larger than its text and its summary. */
+#tab-plan > h3, .graph h3 { margin-top: 28px; font-size: 18px; line-height: 1.3; }
+
 .steps { padding-left: 20px; }
 .plain { padding: 0; list-style: none; }
 .steps li + li, .plain li + li { margin-top: 10px; }
