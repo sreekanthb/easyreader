@@ -73,8 +73,11 @@ function authorLines(user) {
   })).join('\n');
 }
 
+/** The prompt of the task, which the reader's own instructions may follow. */
+const taskOf = system => Object.values(SYSTEM).find(prompt => system.startsWith(prompt));
+
 function answer(system, user) {
-  switch (system) {
+  switch (taskOf(system)) {
     case SYSTEM.explain:
     case SYSTEM.followup: return EXPLANATION;
     case SYSTEM.chat: return CHAT;
@@ -102,7 +105,7 @@ async function sendResponses(body, send) {
     await sleep(10);
   }
   // Like the real service, which attaches no citations to JSON answers.
-  const annotations = body.tools && body.instructions !== SYSTEM.authors
+  const annotations = body.tools && taskOf(body.instructions) !== SYSTEM.authors
     ? [{ type: 'url_citation', url: 'https://example.org/source', title: 'Example source' }]
     : [];
   send({

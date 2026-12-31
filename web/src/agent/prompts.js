@@ -53,6 +53,12 @@ Use "" or [] for anything you cannot verify.`,
 export const SYSTEM = Object.fromEntries(
   Object.entries(TASKS).map(([task, prompt]) => [task, `${prompt}\n${UNTRUSTED}`]));
 
+/** Appends what the reader asks of the agent in Settings. Their wishes beat ours, the format does not. */
+export function withReaderInstructions(system, instructions) {
+  if (!instructions) return system;
+  return `${system}\n\nTHE READER'S OWN INSTRUCTIONS. Follow them for tone, length, language, level and focus, also where they differ from the rules above. The required output format stays as described above.\n${instructions}`;
+}
+
 const EXPLAIN_TOKENS = { explain: 700, simpler: 500, deeper: 1200 };
 /** How much of the text of a paper goes into one request. */
 const TEXT_CHARS = 100_000;
@@ -63,8 +69,9 @@ const inline = (label, value) => (value ? `${label}: ${value}` : '');
 const block = (label, lines) => (lines.length > 0 ? `${label}:\n${lines.join('\n')}` : '');
 const compose = (...blocks) => blocks.filter(Boolean).join('\n\n');
 
+/** `personal` requests get the reader's own instructions. */
 const request = (system, content, tier, webSearch, maxTokens) => ({
-  tier, system, messages: [{ role: 'user', content }], webSearch, maxTokens,
+  tier, system, messages: [{ role: 'user', content }], webSearch, maxTokens, personal: true,
 });
 
 const summaryOf = paper => paper.tldr || paper.abstract.slice(0, 600);
@@ -186,9 +193,10 @@ export function chatPrompt({ pack, paper, digest, authors, pages, question, toda
 
 /** `image` is a data URL of the page. */
 export function scanPrompt({ image, page, numPages }) {
-  return request(SYSTEM.scan, [
+  const read = request(SYSTEM.scan, [
     { type: 'image', url: image }, { type: 'text', text: `PAGE: ${page} of ${numPages}` },
   ], 'quick', false, 8000);
+  return { ...read, personal: false }; // the text of a page is copied, not answered
 }
 
 export function digestPrompt({ paper, sections, references, pages, briefs, today }) {

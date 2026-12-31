@@ -1,6 +1,6 @@
 // Provider connections and models, the provider badge, and the ChatGPT plan notice.
 import { api } from '../api.js';
-import { APP_NAME } from '../config.js';
+import { APP_NAME, INSTRUCTIONS_LIMIT } from '../config.js';
 import { $, button, el } from '../dom.js';
 import { state, subscribe, update } from '../state.js';
 import { attempt, fillDialog, openDialog } from '../ui.js';
@@ -97,8 +97,16 @@ export function initSettings(app) {
       }), NAMES[id])));
   }
 
-  /** Set while the models are saved: drawing the dialog again would take the focus from the pickers. */
-  let isSavingModels = false;
+  /** Set while a field saves itself: drawing the dialog again would take the focus from it. */
+  let isSavingInPlace = false;
+
+  async function saveInPlace(settings, status) {
+    status.textContent = 'Saving…';
+    isSavingInPlace = true;
+    const saved = await change('PUT', '/api/settings', settings);
+    isSavingInPlace = false;
+    status.textContent = saved ? 'Saved.' : 'Not saved.';
+  }
 
   /** A choice is saved at once, but only complete: with half of it the agent could not start. */
   async function saveModels(active, picked, status) {
@@ -106,11 +114,24 @@ export function initSettings(app) {
       status.textContent = 'Choose a model for both to start.';
       return;
     }
-    status.textContent = 'Saving…';
-    isSavingModels = true;
-    const saved = await change('PUT', '/api/settings', { models: { [active]: picked } });
-    isSavingModels = false;
-    status.textContent = saved ? 'Saved.' : 'Not saved.';
+    await saveInPlace({ models: { [active]: picked } }, status);
+  }
+
+  function instructionsSection({ active, instructions }) {
+    if (!active) return null;
+    const status = el('p', { className: 'muted', role: 'status' });
+    const field = el('textarea', {
+      rows: 3, maxLength: INSTRUCTIONS_LIMIT, value: instructions,
+      placeholder: 'For example: explain as to a beginner, with everyday examples. Answer in Hindi.',
+    });
+    return section('Your instructions', el('form', {
+      onsubmit: event => event.preventDefault(),
+      onchange: () => saveInPlace({ instructions: field.value }, status),
+    },
+    el('label', {}, 'How should the agent answer you?', field),
+    el('p', { className: 'muted' },
+      'Added to its instructions for new answers and reading plans. For a saved answer, choose Regenerate.'),
+    status));
   }
 
   function modelPicker(name, label, models, chosen, free) {
@@ -160,6 +181,7 @@ export function initSettings(app) {
     fillDialog('dlg-settings', 'Settings', [
       activeSection(providers),
       modelsSection(providers),
+      instructionsSection(providers),
       chatgptSection(providers.chatgpt),
       openrouterSection(providers.openrouter),
       anthropicSection(providers.anthropic),
@@ -200,7 +222,7 @@ export function initSettings(app) {
   subscribe(patch => {
     if (!patch.providers) return;
     renderBadge(patch.providers);
-    if ($('dlg-settings').open && !isSavingModels) render();
+    if ($('dlg-settings').open && !isSavingInPlace) render();
     const { connected, sharing, welcomed } = patch.providers.chatgpt;
     // Deferred so that it ends up above Settings, which a sign-in opens right after this.
     if (connected && sharing && !welcomed) queueMicrotask(showWelcome);

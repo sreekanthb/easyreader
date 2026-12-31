@@ -2,6 +2,8 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
+import { withReaderInstructions } from '../web/src/agent/prompts.js';
+import { INSTRUCTIONS_LIMIT } from '../web/src/config.js';
 import { normalize } from '../web/src/text.js';
 import * as chatgpt from './auth/chatgpt.mjs';
 import * as openrouter from './auth/openrouter.mjs';
@@ -223,8 +225,9 @@ function getAuthors(ctx, req, res, params, url) {
 }
 
 async function postStream(ctx, req, res) {
-  const { tier, system, messages, webSearch, maxTokens } = await readJson(req);
+  const { tier, system, messages, webSearch, maxTokens, personal = false } = await readJson(req);
   check(tier === 'quick' || tier === 'deep', 'tier must be quick or deep.');
+  check(typeof personal === 'boolean', 'personal must be true or false.');
   check(isString(system), 'system must be a string.');
   check(isObjects(messages) && messages.length > 0 && messages.every(m =>
     (m.role === 'user' || m.role === 'assistant') && isContent(m.content)),
@@ -240,7 +243,15 @@ async function postStream(ctx, req, res) {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store',
   });
-  const request = { tier, system, messages, webSearch, maxTokens };
+  const instructions = personal ? ctx.store.getSetting('instructions', '') : '';
+  const request = {
+    tier,
+    system: withReaderInstructions(system, instructions),
+    messages,
+    webSearch,
+    // An answer in another language or in more detail needs more room.
+    maxTokens: instructions ? Math.min(maxTokens * 2, 8192) : maxTokens,
+  };
   for await (const event of streamLLM(ctx, request, abort.signal)) {
     if (!res.write(`data: ${JSON.stringify(event)}\n\n`)) {
       await once(res, 'drain', { signal: abort.signal }).catch(() => {});
@@ -285,7 +296,11 @@ async function deleteProvider(ctx, req, res, [id]) {
 }
 
 async function putSettings(ctx, req, res) {
-  const { provider, models, ui } = await readJson(req);
+  const { provider, models, ui, instructions } = await readJson(req);
+  if (instructions !== undefined) {
+    check(isString(instructions) && instructions.length <= INSTRUCTIONS_LIMIT,
+      `instructions must be a string of up to ${INSTRUCTIONS_LIMIT} characters.`);
+  }
   if (provider !== undefined) {
     check(providers.isConnected(ctx, provider), 'This provider is not connected.');
   }
@@ -303,6 +318,7 @@ async function putSettings(ctx, req, res) {
     ctx.store.setSetting('models', { ...ctx.store.getSetting('models', {}), ...models });
   }
   if (ui !== undefined) ctx.store.setSetting('ui', { chatgptWelcomed: ui.chatgptWelcomed });
+  if (instructions !== undefined) ctx.store.setSetting('instructions', instructions.trim());
   sendStatus(ctx, res);
 }
 

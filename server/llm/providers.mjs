@@ -121,6 +121,7 @@ export function status(ctx) {
     anthropic: { connected: Boolean(secrets.anthropic?.key), hint: hint('anthropic') },
     compat: { connected: configured, baseUrl, apiStyle, hint: hint('compat') },
     models: ctx.store.getSetting('models', {}),
+    instructions: ctx.store.getSetting('instructions', ''),
   };
 }
 

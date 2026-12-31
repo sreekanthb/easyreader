@@ -84,6 +84,26 @@ test('Responses wire: search, text, sources, and only accepted fields', async t 
   });
 });
 
+test('the reader\'s instructions join every request but the reading of scans', async t => {
+  const mock = await startMockLLM();
+  t.after(mock.close);
+  const app = await startApp(t);
+  await connectCompat(app, mock.url);
+  const save = instructions => app.json('PUT', '/api/settings', { instructions });
+  assert.equal((await save('x'.repeat(2001))).status, 400);
+  assert.equal((await save('  Answer in Hindi.  ')).body.instructions, 'Answer in Hindi.');
+
+  await ask(app.call, { personal: true });
+  await ask(app.call, { personal: false });
+  const [personal, verbatim] = mock.requests.map(r => r.body.instructions);
+  assert.ok(personal.startsWith(SYSTEM.reference) && personal.endsWith('\nAnswer in Hindi.'));
+  assert.equal(verbatim, SYSTEM.reference);
+
+  await save('');
+  await ask(app.call, { personal: true });
+  assert.equal(mock.requests.at(-1).body.instructions, SYSTEM.reference);
+});
+
 test('Chat Completions wire: no search tool, no header without a key', async t => {
   const mock = await startMockLLM();
   t.after(mock.close);

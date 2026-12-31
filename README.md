@@ -51,6 +51,7 @@ It runs on your own computer and works with the AI account you already have.
 - **Chat:** ask about the whole paper, for example "explain all the know-first concepts" or "write the method as code".
 - **Authors and references:** who wrote the paper, what else they did, and what a cited work contributes. These lookups use web search if your AI provider offers it.
 - **Import from URL:** paste a link to a PDF or to the page of a paper, for example on arXiv.
+- **Your instructions:** in **Settings**, tell the agent how to answer you, for example for a beginner or in another language.
 - **Library:** papers and answers are kept, and explanations can build on papers you read before.
 - **Scanned papers:** your AI provider reads the pages as pictures, and you can then select their text.
 - **Dark theme:** for the app and for the pages of the PDF.
@@ -109,7 +110,7 @@ Requests go through your own AI account and count towards its limits or costs. O
 ## Privacy and security
 
 - **What stays with you:** papers, answers and credentials are stored in `~/.easyreader`, readable only by your user account. There is no EasyReader server and no tracking.
-- **What is sent:** the text of a paper, or the pictures of a scan, your questions and the related notes go to the AI provider you connect. For authors, references and chat, the provider may also search the web, for example for names and titles.
+- **What is sent:** the text of a paper, or the pictures of a scan, your questions, your instructions and the related notes go to the AI provider you connect. For authors, references and chat, the provider may also search the web, for example for names and titles.
 - **Import from URL:** your computer downloads the PDF directly from the website you name. Addresses inside private networks are refused.
 - **Local only:** the server accepts connections from your own computer only, and only from a browser that opened the link with the key. Do not make it reachable from a network or the internet.
 - **Untrusted papers:** a PDF or a web page can contain text meant to mislead the AI. EasyReader limits what this can do: scripts in PDFs do not run, requests that can search the web contain no text from your other papers, and links show where they lead. It cannot guarantee that an answer is right, so check what matters in the paper itself.

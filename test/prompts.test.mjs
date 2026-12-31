@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SYSTEM, chatPrompt, createNdjsonParser, digestPrompt, explainPrompt, extractSvg, followupPrompt, parseMeta,
-  parseScan, referencePrompt, splitFollowups, visibleText,
+  parseScan, referencePrompt, scanPrompt, splitFollowups, visibleText,
 } from '../web/src/agent/prompts.js';
 
 const pack = (fields = {}) => ({
@@ -73,6 +73,12 @@ test('explain prompts hold the passage and only the blocks that have content', (
   assert.match(content, /PASSAGE \(page 2\): a shared «kernel» of weights/);
   assert.match(content, /LIBRARY CONTEXT:\n\[L1\] "Old" — earlier explanation of "kernel": Seen\.\n\[L2\] "Other" — p\.3: Passage\./);
   assert.equal(full.maxTokens, 1200);
+});
+
+test('the reader\'s instructions are for answers, not for copying the pages of a scan', () => {
+  const answer = explainPrompt({ pack: pack(), subject: 'kernel', mode: 'explain' });
+  const scan = scanPrompt({ image: 'data:image/jpeg;base64,AAAA', page: 1, numPages: 2 });
+  assert.deepEqual([answer.personal, scan.personal], [true, false]);
 });
 
 test('follow-ups replay the conversation', () => {
