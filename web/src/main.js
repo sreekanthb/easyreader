@@ -4,7 +4,7 @@ import { APP_NAME } from './config.js';
 import { $ } from './dom.js';
 import { initAuthors } from './panel/authors.js';
 import { initExplore } from './panel/explore.js';
-import { initLibrary, showStart } from './panel/library.js';
+import { initLibrary, nameOf, showStart } from './panel/library.js';
 import { initPlan } from './panel/plan.js';
 import { initReferences } from './panel/references.js';
 import { initSettings } from './panel/settings.js';
@@ -12,7 +12,7 @@ import { initStatus, openingText } from './panel/status.js';
 import { missingSetup } from './providers.js';
 import { readScan } from './scan.js';
 import { state, subscribe, update } from './state.js';
-import { attempt, initSplitter, initTabs, toast } from './ui.js';
+import { attempt, initSplitter, initTabs, loading, toast } from './ui.js';
 import {
   closeDocument, goToPage, initViewer, onSelection, openDocument, pageItems, setPageText,
 } from './viewer.js';
@@ -22,11 +22,12 @@ const RETRY_MS = 3000;
 const AUTO_SCAN_PAGES = 40;
 
 const NO_PAPER = {
-  paper: null, digest: null, authors: [], cards: [], inLibrary: {}, notice: null, scan: null,
+  opening: null, paper: null, digest: null, authors: [], cards: [], inLibrary: {}, notice: null,
+  scan: null,
 };
 
-/** Increases with every paper that is opened, so that a slower earlier one can tell it lost. */
-let opening = 0;
+/** Increases with every paper opened or closed, so that a slower earlier one can tell it lost. */
+let currentRun = 0;
 
 /** Resolves once the background server answers; until then the banner says how to start it. */
 async function waitForServer() {
@@ -44,26 +45,51 @@ async function waitForServer() {
 
 // ---- Opening papers ----
 
-/** Sends the text of every page to the agent, which extracts the structure from it. */
-async function feedText(run, paperId, doc) {
-  for await (const page of pageItems(doc)) {
-    if (run !== opening) return;
-    app.agent.notify('paper.page', { paperId, ...page });
-  }
-  app.agent.notify('paper.pagesDone', { paperId });
+/**
+ * Clears the reader at once and fills it with a message about the paper that is on its way.
+ * Returns a function that tells whether that is still the paper the reader wants.
+ */
+function startOpening(name, phase) {
+  const run = ++currentRun;
+  closeDocument();
+  $('dropzone').hidden = true;
+  update({ ...NO_PAPER, opening: { name } });
+  $('opening-phase').textContent = phase;
+  $('opening').hidden = false;
+  return () => run === currentRun;
 }
 
-/** `bytes` and `registered` are promises: the PDF, and its `{id, known}` in the library. */
-async function openPaper(bytes, registered) {
-  const run = ++opening;
-  update(NO_PAPER);
-  $('dropzone').hidden = true;
-  $('paper-title').textContent = 'Opening…';
+/** Sends the text of every page to the agent, which extracts the structure from it. */
+async function feedText(isCurrent, paperId, doc) {
+  for await (const page of pageItems(doc)) {
+    if (!isCurrent()) return;
+    app.agent.notify('paper.page', { paperId, ...page });
+  }
+  if (isCurrent()) app.agent.notify('paper.pagesDone', { paperId });
+}
+
+/**
+ * `bytes` and `registered` are promises: the PDF, and its `{id, known}` in the library.
+ * An empty `name` is replaced by the one in the library as soon as that is known.
+ */
+async function openPaper(name, bytes, registered) {
+  const isCurrent = startOpening(name, 'Reading the file…');
 
   const details = registered.then(({ id }) => api('GET', `/api/papers/${id}`));
-  const opened = bytes.then(openDocument);
+  if (!name) {
+    details.then(({ paper }) => {
+      if (isCurrent()) update({ opening: { name: nameOf(paper) } });
+    }, () => {}); // reported below
+  }
+  const opened = bytes.then(data => {
+    if (!isCurrent()) return null;
+    $('opening-phase').textContent = 'Drawing the first page…';
+    return openDocument(data, () => {
+      if (isCurrent()) $('opening').hidden = true;
+    });
+  });
   const [document_, stored] = await Promise.allSettled([opened, details]);
-  if (run !== opening) return;
+  if (!isCurrent()) return;
 
   if (document_.status === 'rejected' || stored.status === 'rejected') {
     toast((document_.reason ?? stored.reason).message);
@@ -71,7 +97,7 @@ async function openPaper(bytes, registered) {
     if (document_.status === 'rejected' && upload?.known === false) {
       await attempt(() => api('DELETE', `/api/papers/${upload.id}`));
     }
-    await closePaper();
+    if (isCurrent()) await closePaper();
     return;
   }
 
@@ -80,33 +106,39 @@ async function openPaper(bytes, registered) {
   const read = new Set(scan.map(({ page }) => page));
   const missing = Array.from({ length: numPages }, (_, i) => i + 1).filter(page => !read.has(page));
   app.readScan = () => readScan({
-    agent: app.agent, paperId: paper.id, doc, isOpen: () => run === opening,
+    agent: app.agent, paperId: paper.id, doc, isOpen: isCurrent,
   });
   update({
-    paper, digest: digest && { ...digest.data, done: true }, cards, inLibrary,
+    opening: null, paper, digest: digest && { ...digest.data, done: true }, cards, inLibrary,
     scan: { total: numPages, missing, running: false, error: null },
   });
   history.replaceState(null, '', `/?paper=${paper.id}`);
-  await app.agent.call('paper.open',
-    { paperId: paper.id, numPages, outline, info, paper, digest, scan });
-  if (scan.length > 0) await Promise.all(scan.map(({ page, lines }) => setPageText(doc, page, lines)));
-  else if (!paper.hasDoc) await feedText(run, paper.id, doc);
+  try {
+    await app.agent.call('paper.open',
+      { paperId: paper.id, numPages, outline, info, paper, digest, scan });
+    if (scan.length > 0) await Promise.all(scan.map(({ page, lines }) => setPageText(doc, page, lines)));
+    else if (!paper.hasDoc) await feedText(isCurrent, paper.id, doc);
+  } catch (error) {
+    // Closing a document breaks off the work on it, which is no failure to report.
+    if (isCurrent()) throw error;
+  }
 }
 
 function openFile(file) {
-  return attempt(() => openPaper(file.arrayBuffer(), uploadPdf(file)));
+  return attempt(() => openPaper(file.name, file.arrayBuffer(), uploadPdf(file)));
 }
 
-function openStored(id) {
-  return attempt(() => openPaper(downloadPdf(id), Promise.resolve({ id, known: true })));
+function openStored(id, name = '') {
+  return attempt(() => openPaper(name, downloadPdf(id), Promise.resolve({ id, known: true })));
 }
 
 async function closePaper() {
-  opening++;
+  currentRun++;
   closeDocument();
+  $('opening').hidden = true;
   update(NO_PAPER);
   history.replaceState(null, '', '/');
-  await attempt(() => showStart(app));
+  await showStart(app);
 }
 
 // ---- Wiring ----
@@ -143,10 +175,12 @@ app.agent.on('cards.more', ({ items }) => {
 });
 
 subscribe(patch => {
-  if (!('paper' in patch)) return;
-  const title = patch.paper ? patch.paper.title || patch.paper.name : APP_NAME;
-  $('paper-title').textContent = title;
-  document.title = patch.paper ? `${title} — ${APP_NAME}` : APP_NAME;
+  if (!('paper' in patch || 'opening' in patch)) return;
+  const { opening, paper } = state;
+  const title = opening ? openingText(opening) : paper && nameOf(paper);
+  $('paper-title').textContent = title ?? APP_NAME;
+  document.title = title ? `${title} — ${APP_NAME}` : APP_NAME;
+  if (opening) $('opening-name').replaceChildren(loading(title));
 });
 
 // A scan is read as soon as there is a model to read it.
@@ -199,6 +233,10 @@ async function boot() {
   const settings = initSettings(app);
   app.openSettings = settings.open;
 
+  const id = new URLSearchParams(location.search).get('paper') ?? sessionStorage.getItem('rpwa.returnPaper');
+  if (id) startOpening('', 'Starting the reader…');
+  const run = currentRun;
+
   await waitForServer();
   await initViewer();
   initOpening();
@@ -210,9 +248,8 @@ async function boot() {
   update({ providers: await api('GET', '/api/providers') });
   if (signedIn || !state.providers.active) settings.open();
 
-  const returnTo = sessionStorage.getItem('rpwa.returnPaper');
   sessionStorage.removeItem('rpwa.returnPaper');
-  const id = new URLSearchParams(location.search).get('paper') ?? returnTo;
+  if (run !== currentRun) return; // the reader has already opened another paper
   if (id) await openStored(id);
   else await showStart(app);
 }

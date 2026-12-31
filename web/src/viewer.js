@@ -93,12 +93,16 @@ export function closeDocument() {
   loadingTask.destroy();
   loadingTask = null;
   reported = '';
+  $('page-indicator').textContent = '';
 }
 
-/** Shows a PDF. Pages start to render before this resolves with the outline and metadata. */
-export async function openDocument(arrayBuffer) {
+/**
+ * Shows a PDF and calls `onDrawn` once its first page is on screen. Resolves with the outline and
+ * metadata, which may be before or after that.
+ */
+export async function openDocument(arrayBuffer, onDrawn) {
   closeDocument();
-  loadingTask = pdfjsLib.getDocument({
+  const task = pdfjsLib.getDocument({
     data: new Uint8Array(arrayBuffer),
     cMapUrl: `${BASE}cmaps/`,
     cMapPacked: true,
@@ -106,15 +110,19 @@ export async function openDocument(arrayBuffer) {
     wasmUrl: `${BASE}wasm/`,
     iccUrl: `${BASE}iccs/`,
   });
+  loadingTask = task;
   let doc;
   try {
-    doc = await loadingTask.promise;
+    doc = await task.promise;
   } catch (error) {
     throw new Error(error.name === 'PasswordException'
       ? 'This PDF is password-protected.'
       : `Could not open this PDF: ${error.message}`);
   }
+  if (task !== loadingTask) throw new Error('This PDF was closed before it was ready.');
   viewer.setDocument(doc);
+  // Settled by the first `pagerendered` event of this document only, never by one of another.
+  viewer.onePageRendered.then(onDrawn);
   linkService.setDocument(doc, null);
   const [outline, info] = await Promise.all([readOutline(doc), readInfo(doc)]);
   return { doc, numPages: doc.numPages, outline, info };
