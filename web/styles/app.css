@@ -124,15 +124,8 @@ a { color: var(--accent); overflow-wrap: anywhere; }
   #brand { margin-right: 0; }
   #brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-#paper-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Whatever follows the buttons of the paper goes to the right. */
+#provider-badge, #provider-badge[hidden] ~ #btn-theme { margin-left: auto; }
 #provider-badge { color: var(--muted); font-size: 12px; white-space: nowrap; }
 #theme-menu {
   inset: 48px 12px auto auto;
@@ -158,7 +151,8 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 #splitter { background: var(--border); cursor: col-resize; touch-action: none; }
 #splitter:hover, #splitter:focus-visible { background: var(--accent); }
 
-#reader { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
+/* The column is set so that a long title is cut and does not widen the reader over the panel. */
+#reader { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
 #reader-toolbar {
   display: flex;
   align-items: center;
@@ -166,7 +160,52 @@ a { color: var(--accent); overflow-wrap: anywhere; }
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
 }
-#page-indicator { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+#paper-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-group { display: flex; align-items: center; gap: 4px; }
+#page-nav:not([hidden]) + .tool-group { margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--border); }
+#page-number {
+  width: 6ch;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#page-count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A button with a picture for a label; its name shows at once on hover and keyboard focus. */
+.icon { position: relative; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon:hover::after, .icon:focus-visible::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 #reader-stage { position: relative; background: var(--canvas); }
 #reader-stage.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }
 #viewerContainer { position: absolute; inset: 0; overflow: auto; }

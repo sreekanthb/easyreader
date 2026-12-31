@@ -57,13 +57,25 @@ export async function initViewer() {
   linkService.setViewer(viewer);
 
   const showPage = () => {
-    $('page-indicator').textContent = `${viewer.currentPageNumber} / ${viewer.pagesCount}`;
+    $('page-number').value = viewer.currentPageNumber;
+    $('page-count').textContent = `/ ${viewer.pagesCount}`;
   };
   eventBus.on('pagesinit', () => {
     viewer.currentScaleValue = 'page-width';
+    $('page-nav').hidden = false;
     showPage();
   });
   eventBus.on('pagechanging', showPage);
+  $('page-prev').addEventListener('click', () => viewer.previousPage());
+  $('page-next').addEventListener('click', () => viewer.nextPage());
+  const number = $('page-number');
+  // A number typed here and confirmed with Enter, or left in the field, opens that page.
+  number.addEventListener('change', () => {
+    const page = Number.parseInt(number.value, 10);
+    if (page >= 1) goToPage(Math.min(page, viewer.pagesCount));
+    showPage(); // puts back the current page after anything else
+  });
+  number.addEventListener('click', () => number.select());
   $('zoom-out').addEventListener('click', () => viewer.decreaseScale());
   $('zoom-in').addEventListener('click', () => viewer.increaseScale());
   $('zoom-fit').addEventListener('click', () => { viewer.currentScaleValue = 'page-width'; });
@@ -95,7 +107,7 @@ export function closeDocument() {
   loadingTask.destroy();
   loadingTask = null;
   reported = '';
-  $('page-indicator').textContent = '';
+  $('page-nav').hidden = true;
 }
 
 /**

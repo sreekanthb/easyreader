@@ -17,7 +17,6 @@
     <input type="file" id="file-input" accept="application/pdf" hidden>
     <button type="button" id="btn-import">From URL</button>
     <button type="button" id="btn-library">Library</button>
-    <p id="paper-title"></p>
     <span id="provider-badge" hidden></span>
     <button type="button" id="btn-theme" popovertarget="theme-menu">Theme</button>
     <div id="theme-menu" popover role="group" aria-label="Theme">
@@ -36,12 +35,26 @@
   <main id="split">
     <section id="reader" aria-label="Paper">
       <div id="reader-toolbar">
-        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-        <button type="button" id="zoom-fit">Fit width</button>
-        <button type="button" id="dark-pages"
-          title="Turn off to see photos and figures in their original colors">Dark pages</button>
-        <span id="page-indicator"></span>
+        <p id="paper-title"></p>
+        <div id="page-nav" class="tool-group" role="group" aria-label="Pages" hidden>
+          <button type="button" id="page-prev" class="icon" aria-label="Previous page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <input type="text" id="page-number" inputmode="numeric" autocomplete="off" aria-label="Page number"
+            title="Go to page">
+          <span id="page-count"></span>
+          <button type="button" id="page-next" class="icon" aria-label="Next page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div class="tool-group" role="group" aria-label="View">
+          <button type="button" id="zoom-out" class="icon" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="zoom-in" class="icon" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" id="zoom-fit" class="icon" aria-label="Fit width">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg></button>
+          <button type="button" id="dark-pages" class="icon" aria-label="Dark pages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.5 8.500 0 1 0 10.5 10.500z"/></svg></button>
+        </div>
       </div>
       <div id="reader-stage">
         <div id="viewerContainer" tabindex="0"><div id="viewer" class="pdfViewer"></div></div>

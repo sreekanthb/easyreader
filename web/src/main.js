@@ -183,6 +183,7 @@ subscribe(patch => {
   const { opening, paper } = state;
   const title = opening ? openingText(opening) : paper && nameOf(paper);
   $('paper-title').textContent = title ?? '';
+  $('paper-title').title = title ?? ''; // the toolbar may cut a long one short
   document.title = title ? `${title} — ${APP_NAME}` : APP_NAME;
   if (opening) $('opening-name').replaceChildren(loading(title));
 });
