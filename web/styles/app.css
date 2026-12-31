@@ -251,6 +251,174 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 .reference { overflow-wrap: anywhere; }
 .references .reference { color: var(--text); }
 
+.view-switch {
+  display: flex;
+  width: fit-content;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.view-switch label {
+  position: relative;
+  padding: 2px 14px;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.view-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.view-switch label:has(:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.view-switch label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/*
+ * The graph. A rail runs down the left of the path. Every heading and list item on it draws its own
+ * piece with ::before and its branch to the box with ::after, so the lines need no measuring.
+ */
+.graph {
+  --line: 1.5px solid var(--muted);
+  --box-middle: 15px; /* of a box with one line of text */
+  container-type: inline-size;
+}
+.graph ul, .graph ol { margin: 0; padding: 0; list-style: none; }
+.graph h3 { padding-bottom: 10px; }
+.graph h3:first-child { margin-top: 0; padding-top: 8px; }
+.graph li { position: relative; padding-bottom: 8px; }
+.node { position: relative; }
+.box {
+  display: block;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.box.prereq { border-color: var(--accent-border); background: var(--accent-bg); color: var(--accent-text); }
+.box:hover { border-color: var(--accent); }
+.clamped { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.unlinked { display: flex; flex-wrap: wrap; column-gap: 8px; }
+
+.node-note {
+  position: absolute;
+  z-index: 2; /* above the checkboxes of the steps it covers */
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  /* It must not keep the pointer from the box it covers. */
+  pointer-events: none;
+  /* A pointer on its way across the graph opens nothing. */
+  animation: note-in 0s 0.2s backwards;
+}
+.node-note.above { top: auto; bottom: calc(100% + 4px); }
+@keyframes note-in { from { visibility: hidden; } }
+
+.path { padding-left: 36px; }
+.path h3 { position: relative; margin-top: 0; padding-top: 20px; }
+.path > h3::before, .path > * > li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -23px;
+  border-left: var(--line);
+}
+.path > .before > li::after, .path > .after > li::after {
+  content: "";
+  position: absolute;
+  left: -23px;
+  width: 23px;
+  border-left: var(--line);
+}
+.path > .before > li::after {
+  top: var(--box-middle);
+  bottom: 0;
+  border-top: var(--line);
+  border-top-left-radius: 10px;
+}
+.path > .after > li::after {
+  top: 0;
+  height: var(--box-middle);
+  border-bottom: var(--line);
+  border-bottom-left-radius: 10px;
+}
+/* The path begins at its first box or number and ends at its last one. */
+.path > h3:first-child::before,
+.path > .before > li:first-child::before,
+.path > .after > li:last-child::before { display: none; }
+.path > h3:first-child + .stops > li:first-child::before { top: 16px; }
+.path > .stops:last-child > li:last-child::before { bottom: auto; height: 16px; }
+
+.path > .stops > li { padding-bottom: 14px; }
+.path > .stops > li:last-child { padding-bottom: 0; }
+.number {
+  position: absolute;
+  top: 5px;
+  left: -36px;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 23px;
+  text-align: center;
+}
+.box.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-color: var(--muted);
+}
+.box.step:hover { border-color: var(--accent); }
+.box.step input { position: relative; z-index: 1; top: 2px; margin: 0; }
+.box.step .muted { grid-column: 2; font-size: 12px; }
+.step-title { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
+/* The whole box is the target of its title. */
+button.step-title::after { content: ""; position: absolute; inset: 0; }
+.stops > li:has(:checked)::before { border-left-color: var(--accent); }
+.stops > li:has(:checked) > .number { background: var(--accent); color: var(--on-accent); }
+.box.step:has(:checked) { border-color: var(--border); background: var(--canvas); }
+.box.step:has(:checked) .step-title { color: var(--muted); }
+
+.graph .branch { padding-left: 30px; }
+.branch > li { padding: 8px 0 0; }
+.branch > li::before, .branch > li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -16px;
+  border-left: var(--line);
+}
+.branch > li::before { bottom: 0; }
+.branch > li:last-child::before { display: none; }
+.branch > li::after {
+  width: 16px;
+  height: calc(8px + var(--box-middle));
+  border-bottom: var(--line);
+  border-bottom-left-radius: 10px;
+}
+
+/* With enough room the concepts stand next to their step. */
+@container (min-width: 520px) {
+  .stops > li { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .branch > li:first-child::before { top: calc(8px + var(--box-middle)); }
+  .branch > li:first-child::after { left: -30px; width: 30px; border-left: 0; border-radius: 0; }
+}
+
 /* ---- Dialogs ---- */
 
 dialog {

@@ -3,8 +3,10 @@ import { api } from '../api.js';
 import { $, button, el } from '../dom.js';
 import { missingSetup } from '../providers.js';
 import { state, subscribe } from '../state.js';
-import { attempt } from '../ui.js';
+import { attempt, loading } from '../ui.js';
 import { errorBox } from './card.js';
+import { drawPlanGraph } from './plan-graph.js';
+import { openingText } from './status.js';
 
 /** What to connect before the agent can work, as panel content; null when nothing is missing. */
 export function setupPrompt(app, purpose) {
@@ -31,8 +33,34 @@ export function scanNotice(app) {
     button(`Read ${missing.length} pages with AI`, app.readScan, { className: 'primary' }));
 }
 
+/** The switch between the two views of the plan; calls `onchange(view)`. */
+function viewSwitch(view, onchange) {
+  const option = (value, label) => el('label', {},
+    el('input', { type: 'radio', name: 'plan-view', checked: value === view, onchange: () => onchange(value) }),
+    label);
+  return el('div', { className: 'view-switch', role: 'radiogroup', ariaLabel: 'View of the plan' },
+    option('graph', 'Graph'), option('list', 'List'));
+}
+
+/** Like `replaceChildren`, but leaves nodes that stay in place, so they keep focus and animation. */
+function updateChildren(parent, nodes) {
+  for (const child of [...parent.childNodes]) if (!nodes.includes(child)) child.remove();
+  nodes.forEach((node, i) => {
+    if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] ?? null);
+  });
+}
+
 export function initPlan(app) {
   const tab = $('tab-plan');
+  let view = localStorage.getItem('rpwa.planView') === 'list' ? 'list' : 'graph';
+  const switcher = viewSwitch(view, chosen => {
+    view = chosen;
+    localStorage.setItem('rpwa.planView', view);
+    render();
+  });
+  const progress = loading('Preparing your reading plan…');
+
+  const isDone = index => state.paper.progress.doneSteps.includes(index);
 
   function setStepDone(index, done) {
     const doneSteps = new Set(state.paper.progress.doneSteps);
@@ -43,62 +71,86 @@ export function initPlan(app) {
     attempt(() => api('PATCH', `/api/papers/${state.paper.id}`, { progress: state.paper.progress }));
   }
 
-  const pageButton = (label, page) => page &&
-    button(label ? `${label} · p.${page}` : `p.${page}`, () => app.goToPage(page), { className: 'link' });
+  function openConcept({ term, page }) {
+    if (page) app.goToPage(page);
+    app.explore.start('card.open', { paperId: state.paper.id, kind: 'explain', subject: term, page });
+  }
+
+  const openReference = n =>
+    app.explore.start('card.open', { paperId: state.paper.id, kind: 'reference', n });
+
+  function referenceText(n) {
+    const { label, raw } = state.paper.references.find(r => r.n === n);
+    return `${label ?? n} ${raw}`;
+  }
+
+  // The ids are the same in both views; `render` finds the focused element by them.
+  const pageButton = (label, page, id) => page &&
+    button(label ? `${label} · p.${page}` : `p.${page}`, () => app.goToPage(page), { id, className: 'link' });
 
   const stepItem = (step, index) => el('li', {},
     el('label', {},
       el('input', {
         type: 'checkbox',
-        checked: state.paper.progress.doneSteps.includes(index),
+        id: `plan-step-${index}-done`,
+        checked: isDone(index),
         onchange: event => setStepDone(index, event.target.checked),
       }),
       el('strong', {}, step.title),
       step.minutes && el('span', { className: 'muted' }, ` ${step.minutes} min`)),
     el('p', {}, step.why),
-    pageButton(step.section, step.page));
+    pageButton(step.section, step.page, `plan-step-${index}`));
 
-  const conceptItem = ({ term, gloss, prereq, page }) => el('li', {},
-    button(term, () => {
-      if (page) app.goToPage(page);
-      app.explore.start('card.open', { paperId: state.paper.id, kind: 'explain', subject: term, page });
-    }, { className: 'link term' }),
-    prereq && el('span', { className: 'tag' }, 'know first'),
-    el('p', {}, gloss));
+  const conceptItem = (concept, index) => el('li', {},
+    button(concept.term, () => openConcept(concept), { id: `plan-concept-${index}`, className: 'link term' }),
+    concept.prereq && el('span', { className: 'tag' }, 'know first'),
+    el('p', {}, concept.gloss));
 
-  function keyReferenceItem({ n, why }) {
-    const reference = state.paper.references.find(r => r.n === n);
-    return el('li', {},
-      button(`${reference.label ?? n} ${reference.raw}`, () => app.explore.start('card.open',
-        { paperId: state.paper.id, kind: 'reference', n }), { className: 'link reference' }),
-      el('p', {}, why));
-  }
+  const keyReferenceItem = ({ n, why }, index) => el('li', {},
+    button(referenceText(n), () => openReference(n), { id: `plan-reference-${index}`, className: 'link reference' }),
+    el('p', {}, why));
+
+  const planList = ({ steps, concepts, keyrefs }) => [
+    steps.length > 0 && [el('h3', {}, 'Reading order'), el('ol', { className: 'steps' }, steps.map(stepItem))],
+    concepts.length > 0 && [el('h3', {}, 'Key concepts'), el('ul', { className: 'plain' }, concepts.map(conceptItem))],
+    keyrefs.length > 0 && [el('h3', {}, 'Key references'),
+      el('ul', { className: 'plain' }, keyrefs.map(keyReferenceItem))],
+  ].flat();
+
+  const planView = digest => (view === 'list' ? planList(digest) : drawPlanGraph(digest,
+    { isDone, setStepDone, goToPage: app.goToPage, openConcept, openReference, referenceText }));
 
   const prepare = () => attempt(() => app.agent.call('digest', { paperId: state.paper.id }));
 
   function content() {
-    const { paper, digest, notice } = state;
+    const { opening, paper, digest, notice } = state;
+    if (opening) return [loading(openingText(opening))];
     if (!paper) return [el('p', { className: 'empty' }, 'Open a paper to get a reading plan.')];
     if (notice === 'no_text') return [scanNotice(app)];
     if (!digest) {
-      if (!paper.hasDoc) return [el('p', { className: 'empty' }, 'Reading the text of the paper…')];
+      if (!paper.hasDoc) return [loading('Reading the text of the paper…')];
       return [setupPrompt(app, 'a reading plan') ??
         el('div', { className: 'empty' }, button('Prepare reading plan', prepare, { className: 'primary' }))];
     }
     const { tldr, steps, concepts, keyrefs, done, error } = digest;
+    const hasItems = steps.length + concepts.length + keyrefs.length > 0;
     return [
+      (tldr || hasItems) && switcher,
       tldr && el('p', { className: 'tldr' }, tldr),
-      steps.length > 0 && [el('h3', {}, 'Reading order'), el('ol', { className: 'steps' }, steps.map(stepItem))],
-      concepts.length > 0 && [el('h3', {}, 'Key concepts'), el('ul', { className: 'plain' }, concepts.map(conceptItem))],
-      keyrefs.length > 0 && [el('h3', {}, 'Key references'), el('ul', { className: 'plain' }, keyrefs.map(keyReferenceItem))],
-      !done && el('p', { className: 'status' }, 'Preparing your reading plan…'),
+      hasItems && planView(digest),
+      !done && progress,
       error && errorBox(error, { retry: prepare, openSettings: app.openSettings }),
     ].flat().filter(Boolean);
   }
 
-  const render = () => tab.replaceChildren(...content());
+  function render() {
+    // A plan is drawn again for every part of it that arrives; the keyboard focus must survive that.
+    const { id } = tab.contains(document.activeElement) ? document.activeElement : {};
+    updateChildren(tab, content());
+    if (id) $(id)?.focus({ preventScroll: true });
+  }
   subscribe(patch => {
-    if (['paper', 'digest', 'notice', 'scan', 'providers'].some(key => key in patch)) render();
+    if (['opening', 'paper', 'digest', 'notice', 'scan', 'providers'].some(key => key in patch)) render();
   });
   render();
 }
