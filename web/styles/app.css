@@ -9,6 +9,7 @@
   --muted: light-dark(#646b79, #a1a7b3);
   --border: light-dark(#e5e7eb, #3b3f47);
   --surface: light-dark(#ffffff, #202227);
+  --sheet: light-dark(#eef2fb, #171a22);
   --canvas: light-dark(#f3f4f6, #141518);
   --warn-bg: light-dark(#fef3c7, #3f3110);
   --warn-text: light-dark(#92400e, #f6d28b);
@@ -532,6 +533,15 @@ dialog form input, dialog form select, dialog form textarea {
 .choice { display: flex; gap: 6px; align-items: center; }
 .papers li { display: flex; gap: 8px; align-items: start; }
 .papers li > div { flex: 1; min-width: 0; }
+
+/* Settings: every group on a card of its own, on a subtly tinted sheet. */
+#dlg-settings { width: min(620px, calc(100vw - 32px)); padding: 24px; background: var(--sheet); }
+#dlg-settings > header { padding: 0 4px; }
+#dlg-settings > * + * { margin-top: 16px; }
+#dlg-settings section { padding: 18px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+#dlg-settings section > * + *, #dlg-settings form > * + * { margin-top: 12px; }
+#dlg-settings form label { gap: 6px; }
+#dlg-settings form p:empty { margin: 0; } /* takes no room, but stays there to be announced */
 
 #toast {
   inset: auto auto 24px 50%;
