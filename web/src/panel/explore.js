@@ -1,9 +1,10 @@
 // The Explore tab: the thread of answers, newest last.
 import { $, el } from '../dom.js';
 import { state, subscribe } from '../state.js';
-import { showTab, toast } from '../ui.js';
+import { loading, showTab, toast } from '../ui.js';
 import { CardView } from './card.js';
 import { scanNotice } from './plan.js';
+import { openingText } from './status.js';
 
 const EMPTY = 'Select text in the paper to get an explanation.';
 
@@ -15,9 +16,13 @@ export function initExplore(app) {
   let epoch = 0;
 
   const empty = el('div');
+  function emptyContent() {
+    if (state.opening) return loading(openingText(state.opening));
+    if (state.notice === 'no_text') return scanNotice(app);
+    return el('p', { className: 'empty' }, EMPTY);
+  }
   function showEmpty() {
-    empty.replaceChildren(state.notice === 'no_text'
-      ? scanNotice(app) : el('p', { className: 'empty' }, EMPTY));
+    empty.replaceChildren(emptyContent());
     empty.hidden = views.size > 0;
   }
 
@@ -90,7 +95,7 @@ export function initExplore(app) {
       thread.replaceChildren(empty);
       for (const card of state.cards) addView(card).finish(card);
     }
-    if (['cards', 'notice', 'scan', 'providers'].some(key => key in patch)) showEmpty();
+    if (['opening', 'cards', 'notice', 'scan', 'providers'].some(key => key in patch)) showEmpty();
   });
 
   showEmpty();

@@ -8,6 +8,7 @@ import { initLibrary, showStart } from './panel/library.js';
 import { initPlan } from './panel/plan.js';
 import { initReferences } from './panel/references.js';
 import { initSettings } from './panel/settings.js';
+import { initStatus, openingText } from './panel/status.js';
 import { missingSetup } from './providers.js';
 import { readScan } from './scan.js';
 import { state, subscribe, update } from './state.js';
@@ -193,6 +194,7 @@ async function boot() {
   initPlan(app);
   initAuthors(app);
   initReferences(app);
+  initStatus();
   initLibrary(app);
   const settings = initSettings(app);
   app.openSettings = settings.open;

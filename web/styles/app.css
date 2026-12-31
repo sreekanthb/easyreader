@@ -138,7 +138,7 @@ a { color: var(--accent); overflow-wrap: anywhere; }
 
 /* ---- Panel ---- */
 
-#panel { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
+#panel { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; min-height: 0; }
 #tabs { display: flex; border-bottom: 1px solid var(--border); }
 #tabs button {
   flex: 1;
@@ -150,6 +150,34 @@ a { color: var(--accent); overflow-wrap: anywhere; }
   color: var(--muted);
 }
 #tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+#tabs button { white-space: nowrap; }
+#tabs .spinner { display: inline-block; width: 10px; height: 10px; margin-left: 4px; vertical-align: -1px; }
+#panel-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 12px;
+}
+#panel-status .spinner { width: 12px; height: 12px; }
+#panel-status .paper-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#panel-status .paper-name:empty { display: none; }
+#panel-status .activity { flex: none; }
+/* The line above is hidden without a paper, so the content needs its row by name. */
+#panel > .tab { grid-row: 3; }
+.tab > .loading, .tab > div > .loading { padding: 24px 12px; overflow-wrap: anywhere; }
+.card > .loading { justify-content: flex-start; }
 .tab { overflow: auto; padding: 12px; }
 .tab > :not([hidden]) + * { margin-top: 12px; }
 .empty { color: var(--muted); text-align: center; padding: 24px 12px; }

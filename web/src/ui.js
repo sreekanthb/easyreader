@@ -33,6 +33,18 @@ export function initTabs() {
   showTab(tabs.some(tab => tab.dataset.tab === saved) ? saved : 'explore');
 }
 
+/** For new content: no tab stays where the reader had scrolled to in the old one. */
+export function scrollTabsToTop() {
+  for (const tab of tabButtons()) {
+    const content = $(`tab-${tab.dataset.tab}`);
+    const { hidden } = content;
+    // A hidden element ignores this and gets its old position back when it is shown.
+    content.hidden = false;
+    content.scrollTop = 0;
+    content.hidden = hidden;
+  }
+}
+
 // ---- Splitter ----
 
 export function initSplitter() {

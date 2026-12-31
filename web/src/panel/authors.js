@@ -2,8 +2,10 @@
 import { $, button, el } from '../dom.js';
 import { missingSetup } from '../providers.js';
 import { state, subscribe } from '../state.js';
+import { loading } from '../ui.js';
 import { authorDetails, errorBox, libraryChips, sourceList, unverifiedBadge } from './card.js';
-import { setupPrompt } from './plan.js';
+import { scanNotice, setupPrompt } from './plan.js';
+import { openingText } from './status.js';
 
 export function initAuthors(app) {
   const tab = $('tab-authors');
@@ -12,7 +14,7 @@ export function initAuthors(app) {
     { paperId: state.paper.id, kind: 'author', subject: name });
 
   function details({ name, key, status, card, error }) {
-    if (status === 'pending') return [el('p', { className: 'status' }, 'Looking up…')];
+    if (status === 'pending') return [loading('Looking up…')];
     if (status === 'error' && !error) {
       return [el('p', {}, 'No information found.'), button('Retry', () => openAuthor(name))];
     }
@@ -34,16 +36,18 @@ export function initAuthors(app) {
   }
 
   function content() {
-    const { paper, authors } = state;
+    const { opening, paper, authors, notice } = state;
+    if (opening) return [loading(openingText(opening))];
     if (!paper) return [el('p', { className: 'empty' }, 'Open a paper to see its authors.')];
+    if (notice === 'no_text') return [scanNotice(app)];
     // Until the agent reports, show the names found in the PDF.
     const known = authors.length > 0
       ? authors
       : paper.authors.map(name => ({ name, status: 'idle', alsoIn: [] }));
     if (known.length === 0) {
-      return [el('p', { className: 'empty' }, paper.hasDoc
-        ? 'No author names were found in this PDF.'
-        : 'Reading the text of the paper…')];
+      return [paper.hasDoc
+        ? el('p', { className: 'empty' }, 'No author names were found in this PDF.')
+        : loading('Reading the text of the paper…')];
     }
     // One request looks up all authors, so its failure is shown once.
     const failed = known.find(author => author.error);
@@ -57,7 +61,7 @@ export function initAuthors(app) {
 
   const render = () => tab.replaceChildren(...content());
   subscribe(patch => {
-    if (['paper', 'authors', 'providers'].some(key => key in patch)) render();
+    if (['opening', 'paper', 'authors', 'notice', 'scan', 'providers'].some(key => key in patch)) render();
   });
   render();
 }

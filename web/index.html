@@ -41,10 +41,18 @@
     <aside id="panel" aria-label="Reading agent">
       <div id="tabs" role="tablist">
         <button type="button" role="tab" data-tab="explore" aria-controls="tab-explore">Explore</button>
-        <button type="button" role="tab" data-tab="plan" aria-controls="tab-plan">Plan</button>
-        <button type="button" role="tab" data-tab="authors" aria-controls="tab-authors">Authors</button>
-        <button type="button" role="tab" data-tab="references" aria-controls="tab-references">References</button>
+        <button type="button" role="tab" data-tab="plan" aria-controls="tab-plan">Plan<span
+          class="spinner" aria-hidden="true" hidden></span></button>
+        <button type="button" role="tab" data-tab="authors" aria-controls="tab-authors">Authors<span
+          class="spinner" aria-hidden="true" hidden></span></button>
+        <button type="button" role="tab" data-tab="references" aria-controls="tab-references">References<span
+          class="spinner" aria-hidden="true" hidden></span></button>
       </div>
+      <p id="panel-status" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <strong class="paper-name"></strong>
+        <span class="activity"></span>
+      </p>
       <div id="tab-explore" class="tab" role="tabpanel"></div>
       <div id="tab-plan" class="tab" role="tabpanel" hidden></div>
       <div id="tab-authors" class="tab" role="tabpanel" hidden></div>

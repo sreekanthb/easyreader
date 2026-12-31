@@ -1,6 +1,9 @@
 // The References tab: the paper's reference list, linked to papers in the library.
 import { $, button, el } from '../dom.js';
 import { state, subscribe } from '../state.js';
+import { loading } from '../ui.js';
+import { scanNotice } from './plan.js';
+import { openingText } from './status.js';
 
 export function initReferences(app) {
   const tab = $('tab-references');
@@ -16,9 +19,11 @@ export function initReferences(app) {
   }
 
   function content() {
-    const { paper } = state;
+    const { opening, paper, notice } = state;
+    if (opening) return loading(openingText(opening));
     if (!paper) return el('p', { className: 'empty' }, 'Open a paper to see its references.');
-    if (!paper.hasDoc) return el('p', { className: 'empty' }, 'Reading the text of the paper…');
+    if (notice === 'no_text') return scanNotice(app);
+    if (!paper.hasDoc) return loading('Reading the text of the paper…');
     if (paper.references.length === 0) {
       return el('p', { className: 'empty' }, 'No reference list was found in this PDF.');
     }
@@ -27,7 +32,7 @@ export function initReferences(app) {
 
   const render = () => tab.replaceChildren(content());
   subscribe(patch => {
-    if ('paper' in patch || 'inLibrary' in patch) render();
+    if (['opening', 'paper', 'inLibrary', 'notice', 'scan', 'providers'].some(key => key in patch)) render();
   });
   render();
 }
