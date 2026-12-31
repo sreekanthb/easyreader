@@ -1,3 +1,10 @@
 node_modules/
 tmp/
 .DS_Store
+# Private data, should a library ever end up in here
+.env*
+*.log
+*.db
+*.db-*
+credentials.json
+access-key
