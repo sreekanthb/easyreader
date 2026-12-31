@@ -9,7 +9,7 @@ import { streamLLM } from './llm/index.mjs';
 import * as providers from './llm/providers.mjs';
 import { GLOBAL_KINDS, PAPER_KINDS, sha256hex } from './store.mjs';
 
-const THREAD_KINDS = ['explain', 'followup', 'diagram', 'reference'];
+const THREAD_KINDS = ['explain', 'followup', 'diagram', 'reference', 'chat'];
 /** Extracted text of a long book still has to fit. */
 const DOC_LIMIT = 20_000_000;
 const PROMPT_LIMIT = 400_000;

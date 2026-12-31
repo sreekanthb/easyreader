@@ -6,9 +6,12 @@ import { CardView } from './card.js';
 import { scanNotice } from './plan.js';
 import { openingText } from './status.js';
 
-const EMPTY = 'Select text in the paper to get an explanation.';
+const EMPTY = 'Select text in the paper to get an explanation, or ask a question below.';
 
-/** Returns `{start(type, payload)}`; `app` provides agent, goToPage, openStored, openSettings. */
+/**
+ * Returns `{start(type, payload), ask(question)}`; `app` provides agent, goToPage, openStored,
+ * openSettings.
+ */
 export function initExplore(app) {
   const thread = $('tab-explore');
   const views = new Map();
@@ -40,6 +43,7 @@ export function initExplore(app) {
       retry: () => start(view.origin.type, view.origin.payload),
       regenerate: () => act('regenerate'),
       act,
+      ask,
       alsoIn: () => state.authors.find(author => author.key === info.key)?.alsoIn ?? [],
     });
     views.set(info.key, view);
@@ -85,6 +89,11 @@ export function initExplore(app) {
     run.done.catch(error => toast(error.message));
   }
 
+  /** Asks about the whole paper. */
+  function ask(question) {
+    start('chat', { paperId: state.paper.id, question, turn: crypto.randomUUID() });
+  }
+
   subscribe(patch => {
     if ('cards' in patch) {
       epoch++;
@@ -100,5 +109,5 @@ export function initExplore(app) {
 
   showEmpty();
   thread.append(empty);
-  return { start };
+  return { start, ask };
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createNdjsonParser, digestPrompt, explainPrompt, extractSvg, followupPrompt, parseScan, splitFollowups,
+  chatPrompt, createNdjsonParser, digestPrompt, explainPrompt, extractSvg, followupPrompt, parseScan, splitFollowups,
   visibleText,
 } from '../web/src/agent/prompts.js';
 
@@ -81,6 +81,32 @@ test('follow-ups replay the conversation', () => {
   assert.match(messages[0].content, /SELECTED: kernel/);
   assert.equal(messages[1].content, 'It is a window.');
   assert.equal(messages[2].content, 'FOLLOW-UP QUESTION: Why?');
+});
+
+test('a chat question carries the plan, the notes and the conversation', () => {
+  const options = {
+    pack: pack({
+      history: [{ question: 'First?', answer: 'One.' }, { question: 'Second?', answer: 'Two.' }],
+      notes: [{ subject: 'kernel', text: 'A window.' }], passages: [{ page: 9, text: 'Far away.' }],
+    }),
+    paper: { title: 'Tiny Networks', authors: ['Ada Example'], references: [] },
+    digest: {
+      steps: [{ title: 'Skim', page: 1, why: 'Get it.' }], keyrefs: [],
+      concepts: [{ term: 'gradient', gloss: 'A slope.', prereq: true, page: 2 }, { term: 'kernel', gloss: 'A window.' }],
+    },
+    authors: [{ name: 'Ada Example', text: 'Mock University\nMock bio.' }],
+    pages: ['Intro text'], question: 'Third?', today: '2026-01-01',
+  };
+  const { messages } = chatPrompt(options);
+  assert.deepEqual(messages.map(m => m.role), ['user', 'assistant', 'user', 'assistant', 'user']);
+  assert.match(messages[0].content, /KNOW FIRST:\n- gradient \(p\.2\): A slope\.\n\nKEY CONCEPTS:\n- kernel: A window\./);
+  assert.match(messages[0].content, /- Ada Example: Mock University · Mock bio\.[^]*TEXT:\n\[\[page 1\]\]\nIntro text\n\nQUESTION: First\?$/);
+  assert.equal(messages[4].content, 'NOTES:\n- kernel: A window.\n\nQUESTION: Third?');
+
+  const long = chatPrompt({ ...options, digest: null, pages: ['x'.repeat(150_000)], pack: { ...options.pack, history: [] } });
+  assert.equal(long.messages.length, 1);
+  assert.match(long.messages[0].content, /TEXT \(only the beginning[^]*PASSAGES[^\n]*\n\[\[page 9\]\]\nFar away\.\n\nQUESTION: Third\?$/);
+  assert.ok(long.messages[0].content.length < 101_000);
 });
 
 test('the digest reads the pages without the reference list', () => {

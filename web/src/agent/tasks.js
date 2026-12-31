@@ -6,7 +6,7 @@ import {
   findTitle, isScan, pageText, toLines,
 } from './extract.js';
 import {
-  authorDetailPrompt, authorsPrompt, createNdjsonParser, diagramPrompt, digestPrompt,
+  authorDetailPrompt, authorsPrompt, chatPrompt, createNdjsonParser, diagramPrompt, digestPrompt,
   explainPrompt, extractSvg, followupPrompt, parseScan, referencePrompt, scanPrompt, splitFollowups,
   visibleText,
 } from './prompts.js';
@@ -210,6 +210,7 @@ export function createTasks({ api, stream, push }) {
    *   complete  (whole answer) → {text, data, events}
    *   visible   (answer so far) → text to show; absent when the raw answer is not for the reader
    *   gloss     (pack) → a line known before the model answers
+   *   quiet     true when library matches and a missing web search are not worth mentioning
    */
   async function runCard(p, recipe, { emit, signal, fresh = false }) {
     const { key, cached, pack } = await contextFor(p, recipe.context, signal);
@@ -227,14 +228,14 @@ export function createTasks({ api, stream, push }) {
 
     const gloss = recipe.gloss?.(pack);
     if (gloss) emit({ type: 'gloss', text: gloss });
-    const library = libraryItems(pack);
+    const library = recipe.quiet ? [] : libraryItems(pack);
     if (library.length > 0) emit({ type: 'library', items: library });
 
     const job = queue.add(async taskSignal => {
       let answer = '';
       let shown = 0;
       const result = await ask(recipe.request(pack), taskSignal, {
-        emit,
+        emit: recipe.quiet ? event => event.type !== 'note' && emit(event) : emit,
         onDelta(delta) {
           answer += delta;
           const visible = recipe.visible?.(answer) ?? '';
@@ -272,6 +273,28 @@ export function createTasks({ api, stream, push }) {
     visible: visibleText,
     complete: text => completeAnswer(text, { root, question, before, after }),
   });
+
+  /** `turn` tells a question from the same one asked again, which deserves a new answer. */
+  async function chatRecipe(p, { question, turn }) {
+    const pages = await pagesOf(p);
+    return {
+      context: { kind: 'chat', subject: question, variant: turn },
+      title: question,
+      quiet: true,
+      request: pack => chatPrompt({
+        pack,
+        paper: p.paper,
+        digest: p.digest,
+        // Without a key the card is still being written.
+        authors: p.authors.filter(a => a.card?.key).map(a => ({ name: a.name, text: a.card.text })),
+        pages,
+        question,
+        today: today(),
+      }),
+      visible: visibleText,
+      complete: text => completeAnswer(text, {}),
+    };
+  }
 
   const diagramRecipe = ({ subject, answer, page, parentKey }) => ({
     context: { kind: 'diagram', subject },
@@ -358,6 +381,8 @@ export function createTasks({ api, stream, push }) {
         }), again);
       case 'reference':
         return runCard(p, referenceRecipe(p, { ...data, page }), again);
+      case 'chat':
+        return runCard(p, await chatRecipe(p, { question: subject, turn: variant }), again);
       case 'author':
         return runAuthor(p, subject, again);
       case 'author_detail':
@@ -694,6 +719,8 @@ export function createTasks({ api, stream, push }) {
       if (kind === 'author') return runAuthor(p, subject, io);
       return runCard(p, explainRecipe({ subject, ...await findPassage(p, subject, page) }), io);
     }),
+
+    chat: cardRun(async (p, message, io) => runCard(p, await chatRecipe(p, message), io)),
 
     action: cardRun(runAction),
   };

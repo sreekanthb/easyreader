@@ -174,6 +174,35 @@ test('a selection becomes an explanation, then variants, follow-ups and a diagra
   assert.deepEqual(cards.map(c => c.kind).sort(), ['diagram', 'explain', 'explain', 'followup', 'followup']);
 });
 
+test('questions about the paper know the plan, the notes and each other', async t => {
+  const { api, mock, open, settled, run } = await setup(t);
+  const paperId = await open('sample-paper.pdf');
+  await settled();
+  await run('select', { paperId, text: 'kernel', page: 2, before: '', after: '' });
+
+  const question = 'Explain all the know first';
+  const first = await run('chat', { paperId, question, turn: 'one' });
+  assert.deepEqual(kinds(first), ['card', 'status', 'delta', 'sources', 'followups', 'done']);
+  const { card } = first.at(-1);
+  assert.deepEqual([card.kind, card.subject, card.data.followups.length], ['chat', question, 3]);
+  assert.match(card.text, /```clojure\n/);
+  const sent = mock.requests.at(-1).body.input;
+  assert.match(sent[0].content, /KNOW FIRST:\n- backpropagation \(p\.1\): Mock gloss\./);
+  assert.match(sent[0].content, /ABOUT THE AUTHORS:\n- Ada Example: Mock University/);
+  assert.match(sent[0].content, /NOTES:\n- kernel: \*\*Mock explanation\*\*/);
+
+  const second = (await run('chat', { paperId, question, turn: 'two' })).at(-1).card;
+  assert.notEqual(second.key, card.key);
+  assert.deepEqual(mock.requests.at(-1).body.input.map(m => m.role), ['user', 'assistant', 'user']);
+
+  const again = (await run('action', { paperId, cardKey: card.key, action: 'regenerate' })).at(-1).card;
+  assert.equal(again.key, card.key);
+  assert.equal(mock.requests.at(-1).body.input.length, 1, 'later questions do not leak into an earlier one');
+
+  const { cards } = await api('GET', `/api/papers/${paperId}`);
+  assert.deepEqual(cards.map(c => c.key).slice(1), [card.key, second.key], 'the conversation keeps its order');
+});
+
 test('citations open references with sources; further ones are handed back', async t => {
   const { mock, open, settled, run, pushed } = await setup(t);
   const paperId = await open('sample-paper.pdf');

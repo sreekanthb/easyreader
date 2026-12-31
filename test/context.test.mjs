@@ -120,6 +120,34 @@ test('follow-up keys depend on the question', async t => {
   assert.notEqual(key('Why does it matter?'), key('How is it computed?'));
 });
 
+test('a chat question brings the notes, passages and earlier questions of its own paper', async t => {
+  const { store } = await twoPapers(t);
+  const question = 'What about backpropagation?';
+  const chat = turn => buildContext(store, { paperId: ONE, kind: 'chat', subject: question, variant: turn });
+  const put = (key, kind, subject, createdAt, paperId = ONE, text = `About ${subject}`) =>
+    store.putCard(card({ key, kind, subject, paperId, createdAt, text }));
+  put('n1', 'explain', 'kernel', 1);
+  put('n2', 'followup', 'stride', 2);
+  put('other', 'explain', 'elsewhere', 3, TWO);
+  for (let i = 0; i < 8; i++) put(`q${i}`, 'chat', `Question ${i}`, 10 + i);
+
+  const { key, cached, pack } = chat('a');
+  assert.equal(cached, null);
+  assert.notEqual(key, chat('b').key, 'the same question can be asked again');
+  assert.deepEqual(pack.notes.map(n => n.subject), ['stride', 'kernel']);
+  assert.deepEqual(pack.passages, [{ page: 1, text: 'We train a network with backpropagation.' }]);
+  assert.deepEqual(pack.history.map(h => h.question), [2, 3, 4, 5, 6, 7].map(i => `Question ${i}`));
+
+  put(key, 'chat', question, 12);
+  assert.deepEqual(chat('a').pack.history.map(h => h.question), [0, 1, 2].map(i => `Question ${i}`),
+    'answering again looks at what came before');
+
+  for (let i = 0; i < 9; i++) put(`l${i}`, 'explain', `long ${i}`, 40 + i, ONE, 'x'.repeat(5000));
+  const { notes } = chat('a').pack;
+  assert.equal(notes[0].subject, 'long 8');
+  assert.ok(notes.reduce((sum, n) => sum + n.text.length, 0) <= 12_000);
+});
+
 test('authors list the other papers they wrote', async t => {
   const { store, json } = await twoPapers(t);
   const [ada, bob] = authorsFor(store, ONE);

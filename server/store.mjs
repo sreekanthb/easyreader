@@ -41,7 +41,7 @@ UPDATE papers SET has_doc = 0 WHERE 100 * num_pages >
 UPDATE cards SET created_at = 0 WHERE kind = 'author' AND verified = 0;
 `];
 
-export const PAPER_KINDS = new Set(['digest', 'explain', 'followup', 'diagram', 'reference']);
+export const PAPER_KINDS = new Set(['digest', 'explain', 'followup', 'diagram', 'reference', 'chat']);
 /** Cards about people are shared by every paper, so they carry no paper id. */
 export const GLOBAL_KINDS = new Set(['author', 'author_detail']);
 
@@ -179,6 +179,7 @@ export function openStore(home) {
     search: db.prepare(`SELECT kind, paper_id AS paperId, ref, text, bm25(chunks) AS score
       FROM chunks WHERE chunks MATCH $query
         AND ($exclude IS NULL OR paper_id != $exclude)
+        AND ($only IS NULL OR paper_id = $only)
         AND ($kind IS NULL OR kind = $kind)
       ORDER BY bm25(chunks) LIMIT $limit`),
     setting: db.prepare('SELECT v FROM settings WHERE k = ?'),
@@ -294,10 +295,12 @@ export function openStore(home) {
 
     putCard(card) {
       transaction(() => {
+        // A question answered again keeps its place in the conversation.
+        const asked = card.kind === 'chat' ? sql.card.get(card.key)?.created_at : undefined;
         sql.putCard.run(card.key, card.paperId, card.kind, card.subject, subjectKey(card.subject),
           card.variant, card.text, JSON.stringify(card.data), JSON.stringify(card.sources),
           JSON.stringify(card.library), card.verified ? 1 : 0, card.page, card.parentKey,
-          card.provider, card.model, card.createdAt ?? Date.now());
+          card.provider, card.model, card.createdAt ?? asked ?? Date.now());
         sql.deleteCardChunk.run(card.key);
         if (card.kind !== 'diagram' && card.text) {
           sql.insertChunk.run(`${card.subject}\n${card.text}`, 'card', card.paperId ?? '', card.key);
@@ -305,11 +308,11 @@ export function openStore(home) {
       });
     },
 
-    search(ftsQuery, { excludePaperId = null, kind = null, limit }) {
+    search(ftsQuery, { excludePaperId = null, onlyPaperId = null, kind = null, limit }) {
       if (!ftsQuery) return [];
       try {
         return sql.search.all({
-          $query: ftsQuery, $exclude: excludePaperId, $kind: kind, $limit: limit,
+          $query: ftsQuery, $exclude: excludePaperId, $only: onlyPaperId, $kind: kind, $limit: limit,
         });
       } catch (error) {
         if (error.code === 'ERR_SQLITE_ERROR') return [];

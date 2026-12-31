@@ -12,6 +12,17 @@ Why does it matter?
 How is it computed?
 What are its limits?`;
 
+const CHAT = `1. Mock answer about **the paper** (p.2):
+   \`\`\`clojure
+   (defn step [w g]
+     (- w (* 0.1 g)))
+   \`\`\`
+2. Second point.
+---FOLLOWUPS---
+What is the learning rate?
+Which data was used?
+How large is the network?`;
+
 const DIGEST = [
   { type: 'tldr', text: 'Mock summary of the paper.' },
   { type: 'step', title: 'Skim the abstract', why: 'Get the claim.', section: '1 Introduction', page: 1, minutes: 2 },
@@ -66,6 +77,7 @@ function answer(system, user) {
   switch (system) {
     case SYSTEM.explain:
     case SYSTEM.followup: return EXPLANATION;
+    case SYSTEM.chat: return CHAT;
     case SYSTEM.digest: return DIGEST;
     case SYSTEM.authors: return authorLines(user);
     case SYSTEM.diagram: return DIAGRAM;

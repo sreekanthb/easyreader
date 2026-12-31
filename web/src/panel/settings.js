@@ -121,7 +121,7 @@ export function initSettings(app) {
         modelPicker('quick', 'Quick answers', available, chosen?.quick, free),
         modelPicker('deep', 'Deep work', available, chosen?.deep, free),
         el('p', { className: 'muted' },
-          'Quick answers explains selections and references, and reads scanned pages. Deep work plans the reading, finds authors and draws diagrams.')));
+          'Quick answers explains selections and references, answers your questions, and reads scanned pages. Deep work plans the reading, finds authors and draws diagrams.')));
       box.querySelector('[type=submit]').textContent = 'Save models';
     }, error => box.lastChild.replaceWith(el('p', { className: 'error' }, error.message)));
     return box;

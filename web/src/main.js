@@ -3,6 +3,7 @@ import { api, downloadPdf, uploadPdf } from './api.js';
 import { APP_NAME } from './config.js';
 import { $ } from './dom.js';
 import { initAuthors } from './panel/authors.js';
+import { initChat } from './panel/chat.js';
 import { initExplore } from './panel/explore.js';
 import { initLibrary, nameOf, showStart } from './panel/library.js';
 import { initPlan } from './panel/plan.js';
@@ -225,6 +226,7 @@ async function boot() {
   initTabs();
   initSplitter();
   app.explore = initExplore(app);
+  initChat(app);
   initPlan(app);
   initAuthors(app);
   initReferences(app);

@@ -1,5 +1,6 @@
 // A small, safe Markdown subset: everything it does not recognise stays text.
-import { el, externalLink } from './dom.js';
+import { button, el, externalLink } from './dom.js';
+import { attempt } from './ui.js';
 
 const INLINE = new RegExp([
   /`([^`]+)`/,
@@ -25,8 +26,21 @@ function inline(text) {
   return nodes;
 }
 
-const FENCE = /^\s*```/;
-const HEADING = /^#{1,3}\s+(.*)$/;
+function codeBlock(language, code) {
+  const copy = button('Copy', () => attempt(async () => {
+    await navigator.clipboard.writeText(code);
+    copy.textContent = 'Copied';
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+  }), { className: 'link', title: 'Copy the code' });
+  return el('div', { className: 'code' },
+    el('div', { className: 'code-line' }, el('span', {}, language), copy),
+    el('pre', { tabIndex: 0 }, el('code', {}, code)));
+}
+
+const FENCE = /^(\s*)```\s*([^\s`]*)/;
+const FENCE_END = /^\s*```\s*$/;
+const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const HEADING = /^#{1,4}\s+(.*)$/;
 const ITEM = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
 
 export function renderMarkdown(text) {
@@ -42,11 +56,18 @@ export function renderMarkdown(text) {
     const line = lines[i];
     if (FENCE.test(line)) {
       flush();
+      const [, indent, language] = FENCE.exec(line);
       const code = [];
-      while (++i < lines.length && !FENCE.test(lines[i])) code.push(lines[i]);
-      fragment.append(el('pre', {}, el('code', {}, code.join('\n'))));
+      // A block inside a list item is indented as a whole.
+      while (++i < lines.length && !FENCE_END.test(lines[i])) {
+        code.push(lines[i].startsWith(indent) ? lines[i].slice(indent.length) : lines[i]);
+      }
+      fragment.append(codeBlock(language, code.join('\n')));
     } else if (line.trim() === '') {
       flush();
+    } else if (RULE.test(line)) {
+      flush();
+      fragment.append(el('hr'));
     } else if (HEADING.test(line)) {
       flush();
       fragment.append(el('h4', {}, inline(HEADING.exec(line)[1])));
@@ -54,7 +75,7 @@ export function renderMarkdown(text) {
       flush();
       const number = ITEM.exec(line)[1];
       const items = [];
-      for (; i < lines.length && lines[i].trim() !== ''; i++) {
+      for (; i < lines.length && lines[i].trim() !== '' && !FENCE.test(lines[i]); i++) {
         const item = ITEM.exec(lines[i]);
         if (item) items.push(item[2]);
         else if (/^\s/.test(lines[i])) items.push(`${items.pop()} ${lines[i].trim()}`);

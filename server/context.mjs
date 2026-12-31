@@ -10,6 +10,12 @@ const RELATED_MAX = 5;
 const RELATED_PER_PAPER = 2;
 const RELATED_CHARS = 3000;
 
+const HISTORY_TURNS = 6;
+const HISTORY_ANSWER_CHARS = 6000;
+const NOTES_CHARS = 12_000;
+const NOTE_CHARS = 1500;
+const PASSAGES = 8;
+
 const STOPWORDS = new Set(
   `the and for with that this from are was were has have had not but can may our their its into
   than then also such these those which while where when what how why who will would could should
@@ -148,6 +154,32 @@ function findBriefs(store, paper) {
   }));
 }
 
+/** What a question about the whole paper can draw on besides its text: `{history, notes, passages}`. */
+function chatContext(store, paperId, key, question) {
+  const turns = store.listCards(paperId, ['chat']);
+  const at = turns.findIndex(turn => turn.key === key);
+  const earlier = (at < 0 ? turns : turns.slice(0, at)).slice(-HISTORY_TURNS);
+
+  // The newest notes are the likeliest to be meant, so they are the last to be left out.
+  const notes = [];
+  let chars = 0;
+  for (const card of store.listCards(paperId, ['explain', 'followup', 'reference']).reverse()) {
+    const text = card.text.slice(0, NOTE_CHARS);
+    chars += text.length;
+    if (chars > NOTES_CHARS) break;
+    notes.push({ subject: card.subject, text });
+  }
+
+  return {
+    history: earlier.map(turn => ({
+      question: turn.subject, answer: turn.text.slice(0, HISTORY_ANSWER_CHARS),
+    })),
+    notes,
+    passages: store.search(ftsQuery(question), { onlyPaperId: paperId, kind: 'page', limit: PASSAGES })
+      .map(({ ref, text }) => ({ page: Number(ref), text })),
+  };
+}
+
 export function buildContext(store, req) {
   const { paperId, kind, subject, passage = '', question = '' } = req;
   const variant = kind === 'followup'
@@ -179,6 +211,7 @@ export function buildContext(store, req) {
       related: findRelated(store, paperId, subject, new Set([key, ...seen.map(card => card.key)])),
       previous: stale ? saved.text.slice(0, 800) : '',
       briefs: kind === 'digest' && paper ? findBriefs(store, paper) : [],
+      ...(kind === 'chat' && chatContext(store, paperId, key, subject)),
     },
   };
 }

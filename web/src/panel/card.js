@@ -9,6 +9,7 @@ const KIND_LABELS = {
   reference: 'Reference',
   author: 'Author',
   author_detail: 'Author profile',
+  chat: 'Your question',
 };
 const VARIANT_LABELS = { simpler: 'Simpler', deeper: 'Deeper' };
 /** Kinds that state facts about the world, which only web sources can back. */
@@ -78,7 +79,7 @@ function diagramImage(svg, subject) {
 /**
  * `actions` connects the card to the app:
  *   goToPage(page), openStored(paperId), openSettings(), stop(), retry(), regenerate(),
- *   act(action, question), alsoIn() → [{paperId, title}] for the card of an author
+ *   act(action, question), ask(question), alsoIn() → [{paperId, title}] for the card of an author
  */
 export class CardView {
   constructor(info, actions) {
@@ -105,7 +106,7 @@ export class CardView {
           info.page && button(`p.${info.page}`, () => actions.goToPage(info.page),
             { className: 'link', title: 'Show in the paper' }),
           this.controls),
-        el('h3', { title: info.subject }, shorten(info.subject, 80))),
+        el('h3', { title: info.subject }, info.kind === 'chat' ? info.subject : shorten(info.subject, 80))),
       this.gloss, this.body, this.status, this.note, this.sources, this.library, this.footer);
   }
 
@@ -188,8 +189,12 @@ export class CardView {
   }
 
   followingSteps({ kind, variant, data }) {
-    const { act } = this.actions;
+    const { act, ask } = this.actions;
     if (kind === 'author') return [button('More', () => act('author_detail'))];
+    if (kind === 'chat') {
+      return data.followups.map(question =>
+        button(question, () => ask(question), { className: 'chip question' }));
+    }
     if (kind !== 'explain' && kind !== 'followup') return [];
     return [
       variant !== 'simpler' && button('Simpler', () => act('simpler')),
