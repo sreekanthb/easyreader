@@ -59,7 +59,7 @@ It runs on your own computer and works with the AI account you already have.
 
 You need:
 
-- [Node.js](https://nodejs.org/) 24.24.0 or newer, or 26.15.1 or newer. Older 26.x versions have a [critical security hole](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+- [Node.js](https://nodejs.org/) 26.15.1 or newer, or 24.24.0 or a newer 24.x. `npm start` refuses other versions, because of security holes such as [this critical one](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
 - A current browser.
 - One of these AI accounts:
   - a ChatGPT plan
@@ -82,6 +82,18 @@ There is nothing else to install or build.
 3. Drop a PDF on the page, or import one from its link.
 
 To update, run `git pull` and start it again.
+
+### Install with a coding agent
+
+Or let Claude Code, Codex, Cursor or a similar tool do it. Paste this in:
+
+```text
+Install and start EasyReader from https://github.com/sreekanthb/easyreader.
+1. Run "node --version". It must be 24.24.0 or a newer 24.x, or 26.15.1 or newer. If it is not, ask me before you install or update Node.js.
+2. Clone the repository and run "npm start" inside it, in the background: it keeps running. Nothing needs to be installed or built first.
+3. Wait for the line with the link to 127.0.0.1, then open that whole link in my browser. It contains a private key, so do not post or share it.
+4. Stop there. I sign in to my AI account myself in Settings; do not ask me for passwords or API keys.
+```
 
 ### Options
 
