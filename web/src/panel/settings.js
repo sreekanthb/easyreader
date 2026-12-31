@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { APP_NAME } from '../config.js';
 import { $, button, el } from '../dom.js';
 import { state, subscribe, update } from '../state.js';
-import { attempt, fillDialog, openDialog, toast } from '../ui.js';
+import { attempt, fillDialog, openDialog } from '../ui.js';
 
 const USAGE_URL = 'https://chatgpt.com/settings/usage';
 const NAMES = {
@@ -97,14 +97,34 @@ export function initSettings(app) {
       }), NAMES[id])));
   }
 
+  /** Set while the models are saved: drawing the dialog again would take the focus from the pickers. */
+  let isSavingModels = false;
+
+  /** A choice is saved at once, but only complete: with half of it the agent could not start. */
+  async function saveModels(active, picked, status) {
+    if (!picked.quick || !picked.deep) {
+      status.textContent = 'Choose a model for both to start.';
+      return;
+    }
+    status.textContent = 'Saving…';
+    isSavingModels = true;
+    const saved = await change('PUT', '/api/settings', { models: { [active]: picked } });
+    isSavingModels = false;
+    status.textContent = saved ? 'Saved.' : 'Not saved.';
+  }
+
   function modelPicker(name, label, models, chosen, free) {
     if (free) {
       const list = `models-${name}`;
       return el('label', {}, label,
-        el('input', { name, list, value: chosen ?? '', required: true, autocomplete: 'off' }),
+        el('input', { name, list, value: chosen ?? '', autocomplete: 'off' }),
         el('datalist', { id: list }, models.map(m => el('option', { value: m.id }, m.name))));
     }
+    // Without the first entry the menu would show a model that nobody has chosen.
+    const isListed = models.some(m => m.id === chosen);
     return el('label', {}, label, el('select', { name },
+      !isListed && el('option', { value: chosen ?? '', selected: true, disabled: true, hidden: true },
+        chosen ? `${chosen} (no longer offered)` : 'Choose a model…'),
       models.map(m => el('option', { value: m.id, selected: m.id === chosen }, m.name))));
   }
 
@@ -114,15 +134,23 @@ export function initSettings(app) {
     api('GET', `/api/providers/${active}/models`).then(({ models: available }) => {
       const free = FREE_CHOICE.has(active);
       const chosen = models[active];
-      box.lastChild.replaceWith(form(
-        async picked => {
-          if (await change('PUT', '/api/settings', { models: { [active]: picked } })) toast('Models saved.');
-        },
-        modelPicker('quick', 'Quick answers', available, chosen?.quick, free),
-        modelPicker('deep', 'Deep work', available, chosen?.deep, free),
+      const pickers = {
+        quick: modelPicker('quick', 'Quick answers', available, chosen?.quick, free),
+        deep: modelPicker('deep', 'Deep work', available, chosen?.deep, free),
+      };
+      const status = el('p', { className: 'muted', role: 'status' });
+      const valueOf = picker => picker.querySelector('select, input').value.trim();
+      const save = () =>
+        saveModels(active, { quick: valueOf(pickers.quick), deep: valueOf(pickers.deep) }, status);
+      box.lastChild.replaceWith(el('form', {
+        onsubmit: event => event.preventDefault(),
+        onchange: save,
+        // Picking a suggestion only counts as a change once the field is left.
+        oninput: event => event.inputType === 'insertReplacementText' && save(),
+      },
+        pickers.quick, pickers.deep, status,
         el('p', { className: 'muted' },
           'Quick answers explains selections and references, answers your questions, and reads scanned pages. Deep work plans the reading, finds authors and draws diagrams.')));
-      box.querySelector('[type=submit]').textContent = 'Save models';
     }, error => box.lastChild.replaceWith(el('p', { className: 'error' }, error.message)));
     return box;
   }
@@ -172,7 +200,7 @@ export function initSettings(app) {
   subscribe(patch => {
     if (!patch.providers) return;
     renderBadge(patch.providers);
-    if ($('dlg-settings').open) render();
+    if ($('dlg-settings').open && !isSavingModels) render();
     const { connected, sharing, welcomed } = patch.providers.chatgpt;
     // Deferred so that it ends up above Settings, which a sign-in opens right after this.
     if (connected && sharing && !welcomed) queueMicrotask(showWelcome);
