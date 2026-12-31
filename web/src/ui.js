@@ -15,7 +15,7 @@ export function showTab(name) {
     tab.tabIndex = selected ? 0 : -1;
     $(`tab-${tab.dataset.tab}`).hidden = !selected;
   }
-  localStorage.setItem('rpwa.tab', name);
+  localStorage.setItem('easyreader.tab', name);
 }
 
 export function initTabs() {
@@ -29,7 +29,7 @@ export function initTabs() {
     showTab(next.dataset.tab);
     next.focus();
   });
-  const saved = localStorage.getItem('rpwa.tab');
+  const saved = localStorage.getItem('easyreader.tab');
   showTab(tabs.some(tab => tab.dataset.tab === saved) ? saved : 'explore');
 }
 
@@ -55,9 +55,9 @@ export function initSplitter() {
     $('split').style.setProperty('--panel-w', `${width}px`);
     splitter.setAttribute('aria-valuenow', String(width));
   };
-  const save = () => localStorage.setItem('rpwa.panelW', String(width));
+  const save = () => localStorage.setItem('easyreader.panelW', String(width));
 
-  resize(Number(localStorage.getItem('rpwa.panelW')));
+  resize(Number(localStorage.getItem('easyreader.panelW')));
   splitter.addEventListener('pointerdown', event => {
     event.preventDefault();
     splitter.setPointerCapture(event.pointerId);

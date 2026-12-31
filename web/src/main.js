@@ -237,7 +237,7 @@ async function boot() {
   const settings = initSettings(app);
   app.openSettings = settings.open;
 
-  const wanted = new URLSearchParams(location.search).get('paper') ?? sessionStorage.getItem('rpwa.returnPaper');
+  const wanted = new URLSearchParams(location.search).get('paper') ?? sessionStorage.getItem('easyreader.returnPaper');
   const id = /^[0-9a-f]{64}$/.test(wanted) ? wanted : null; // it becomes part of a request path
   if (id) startOpening('', 'Starting the reader…');
   const run = currentRun;
@@ -253,7 +253,7 @@ async function boot() {
   update({ providers: await api('GET', '/api/providers') });
   if (signedIn || !state.providers.active) settings.open();
 
-  sessionStorage.removeItem('rpwa.returnPaper');
+  sessionStorage.removeItem('easyreader.returnPaper');
   if (run !== currentRun) return; // the reader has already opened another paper
   if (id) await openStored(id);
   else await showStart(app);

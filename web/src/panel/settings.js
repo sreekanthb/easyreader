@@ -25,7 +25,7 @@ export function initSettings(app) {
 
   function signIn(path) {
     // The sign-in leaves this page; the paper is opened again on return.
-    if (state.paper) sessionStorage.setItem('rpwa.returnPaper', state.paper.id);
+    if (state.paper) sessionStorage.setItem('easyreader.returnPaper', state.paper.id);
     location.assign(path);
   }
 

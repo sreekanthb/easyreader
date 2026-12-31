@@ -1,8 +1,8 @@
 // The theme, and whether the PDF pages follow it. This is a classic script in the head and not a module:
 // it has to run before the first paint, and the Content-Security-Policy allows no inline scripts.
 {
-  const THEME_KEY = 'rpwa.theme';
-  const PAGES_KEY = 'rpwa.pdfColors';
+  const THEME_KEY = 'easyreader.theme';
+  const PAGES_KEY = 'easyreader.pdfColors';
   const root = document.documentElement;
   const system = matchMedia('(prefers-color-scheme: dark)');
 

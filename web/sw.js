@@ -1,7 +1,7 @@
 // Keeps the app shell available when the background server is not running.
 // Papers, cards and answers are never cached here: the server's library holds them.
-const SHELL = 'rpwa-shell';
-const VENDOR = 'rpwa-vendor';
+const SHELL = 'easyreader-shell';
+const VENDOR = 'easyreader-vendor';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(Promise.all([

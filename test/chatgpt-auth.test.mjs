@@ -103,7 +103,7 @@ test('the authorize URL carries exactly the documented parameters', async t => {
     scope: 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct',
     resource: 'https://api.openai.com/v1',
     code_challenge_method: 'S256',
-    agent_name_hint: 'Read Papers with AI',
+    agent_name_hint: 'EasyReader',
   });
   assert.equal(state, app.ctx.pending.chatgpt.state);
   assert.equal(nonce, app.ctx.pending.chatgpt.nonce);

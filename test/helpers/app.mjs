@@ -8,7 +8,7 @@ export const fixture = name =>
   fs.readFileSync(new URL(`../fixtures/${name}`, import.meta.url));
 
 export function tempHome(t) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rpwa-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'easyreader-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   return home;
 }

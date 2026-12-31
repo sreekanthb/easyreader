@@ -52,10 +52,10 @@ function updateChildren(parent, nodes) {
 
 export function initPlan(app) {
   const tab = $('tab-plan');
-  let view = localStorage.getItem('rpwa.planView') === 'list' ? 'list' : 'graph';
+  let view = localStorage.getItem('easyreader.planView') === 'list' ? 'list' : 'graph';
   const switcher = viewSwitch(view, chosen => {
     view = chosen;
-    localStorage.setItem('rpwa.planView', view);
+    localStorage.setItem('easyreader.planView', view);
     render();
   });
   const progress = loading('Preparing your reading plan…');

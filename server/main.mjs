@@ -20,10 +20,10 @@ export function createApp({ home, upstream = {}, log = console.log }) {
     store: openStore(home),
     accessKey: readAccessKey(home),
     upstream: {
-      openaiAuth: process.env.RPWA_OPENAI_AUTH ?? 'https://auth.openai.com',
-      openaiApi: process.env.RPWA_OPENAI_API ?? 'https://api.openai.com/v1',
-      openrouter: process.env.RPWA_OPENROUTER ?? 'https://openrouter.ai',
-      anthropic: process.env.RPWA_ANTHROPIC ?? 'https://api.anthropic.com',
+      openaiAuth: process.env.EASYREADER_OPENAI_AUTH ?? 'https://auth.openai.com',
+      openaiApi: process.env.EASYREADER_OPENAI_API ?? 'https://api.openai.com/v1',
+      openrouter: process.env.EASYREADER_OPENROUTER ?? 'https://openrouter.ai',
+      anthropic: process.env.EASYREADER_ANTHROPIC ?? 'https://api.anthropic.com',
       ...upstream,
     },
     pending: { chatgpt: null, openrouter: null },
@@ -94,16 +94,16 @@ async function handle(ctx, req, res) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const home = process.env.RPWA_HOME ?? path.join(os.homedir(), '.readpaperswithai');
-  const port = Number(process.env.RPWA_PORT ?? 7272);
+  const home = process.env.EASYREADER_HOME ?? path.join(os.homedir(), '.easyreader');
+  const port = Number(process.env.EASYREADER_PORT ?? 7272);
   process.umask(0o077); // everything in the library is private
   try {
     const app = createApp({ home });
     const { origin } = await listen(app, port);
-    console.log(`Read Papers with AI → ${origin}/?key=${app.ctx.accessKey}`);
+    console.log(`EasyReader → ${origin}/?key=${app.ctx.accessKey}`);
   } catch (error) {
     if (error.code !== 'EADDRINUSE') throw error;
-    console.error(`Port ${port} is in use. Set RPWA_PORT to another port.`);
+    console.error(`Port ${port} is in use. Set EASYREADER_PORT to another port.`);
     process.exit(1);
   }
 }
