@@ -4,7 +4,11 @@ const SHELL = 'rpwa-shell';
 const VENDOR = 'rpwa-vendor';
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', event => event.waitUntil(Promise.all([
+  self.clients.claim(),
+  caches.keys().then(names => Promise.all(names
+    .filter(name => name !== SHELL && name !== VENDOR).map(name => caches.delete(name)))),
+])));
 
 self.addEventListener('fetch', event => {
   const { request } = event;
@@ -27,8 +31,9 @@ async function fromVendor(event) {
 async function fromShell(event) {
   const { request } = event;
   const cache = await caches.open(SHELL);
-  // Every page URL (`/?paper=…`) is the same document.
-  const key = request.mode === 'navigate' ? '/' : request;
+  // Every page URL (`/?paper=…`) is the same document; other files opened as a page are not.
+  const isPage = request.mode === 'navigate' && new URL(request.url).pathname === '/';
+  const key = isPage ? '/' : request;
   try {
     const response = await fetch(request);
     if (response.ok) event.waitUntil(cache.put(key, response.clone()));

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './api.mjs';
+import { accessCookie, hasAccess, readAccessKey, sameSecret } from './auth/access.mjs';
 import { HttpError, sendJson } from './http.mjs';
 import { serveStatic } from './static.mjs';
 import { openStore } from './store.mjs';
@@ -17,6 +18,7 @@ export function createApp({ home, upstream = {}, log = console.log }) {
     port: 0,
     origin: '',
     store: openStore(home),
+    accessKey: readAccessKey(home),
     upstream: {
       openaiAuth: process.env.RPWA_OPENAI_AUTH ?? 'https://auth.openai.com',
       openaiApi: process.env.RPWA_OPENAI_API ?? 'https://api.openai.com/v1',
@@ -46,6 +48,10 @@ export function listen(app, port) {
 async function handle(ctx, req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  // Browsers look up the hosts of links in advance, which would tell them what a model wrote.
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   try {
     // A foreign Host header means DNS rebinding: refuse before looking at anything else.
     if (req.headers.host !== `${HOST}:${ctx.port}`) {
@@ -64,6 +70,16 @@ async function handle(ctx, req, res) {
     if (guarded && req.headers['sec-fetch-site'] !== 'same-origin' && req.headers.origin !== ctx.origin) {
       throw new HttpError(403, 'forbidden_origin', 'Cross-origin requests are not allowed.');
     }
+    if (url.pathname === '/' && sameSecret(url.searchParams.get('key') ?? '', ctx.accessKey)) {
+      res.writeHead(302, {
+        Location: '/', 'Set-Cookie': accessCookie(ctx), 'Cache-Control': 'no-store',
+      }).end();
+      return;
+    }
+    // Sign-in callbacks come from another site, without the cookie; their state protects them.
+    if ((isApi || /^\/auth\/\w+\/start$/.test(url.pathname)) && !hasAccess(ctx, req)) {
+      throw new HttpError(401, 'locked', 'Open the link that npm start printed in the terminal.');
+    }
 
     if (await handleApi(ctx, req, res, url)) return;
     if (isApi) throw new HttpError(404, 'not_found', 'No such endpoint.');
@@ -80,9 +96,11 @@ async function handle(ctx, req, res) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const home = process.env.RPWA_HOME ?? path.join(os.homedir(), '.readpaperswithai');
   const port = Number(process.env.RPWA_PORT ?? 7272);
+  process.umask(0o077); // everything in the library is private
   try {
-    const { origin } = await listen(createApp({ home }), port);
-    console.log(`Read Papers with AI → ${origin}`);
+    const app = createApp({ home });
+    const { origin } = await listen(app, port);
+    console.log(`Read Papers with AI → ${origin}/?key=${app.ctx.accessKey}`);
   } catch (error) {
     if (error.code !== 'EADDRINUSE') throw error;
     console.error(`Port ${port} is in use. Set RPWA_PORT to another port.`);

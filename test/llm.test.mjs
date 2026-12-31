@@ -219,6 +219,30 @@ test('ChatGPT usage limits lead to the usage page', async t => {
   assert.equal(upstream.requests[0].headers.authorization, 'Bearer at');
 });
 
+test('a hostile endpoint can neither redirect a request nor flood the server or the log', async t => {
+  const reached = [];
+  const other = await startUpstream(t, (request, res) => { reached.push(request); res.end('{}'); });
+  const endless = (res, chunk) => {
+    const more = () => { while (!res.destroyed && res.write(chunk)); };
+    res.on('drain', more);
+    more();
+  };
+  const upstream = await startUpstream(t, (request, res, index) => {
+    if (index === 0) res.writeHead(307, { Location: `${other.url}/v1/responses` }).end();
+    else if (index === 1) endless(res.writeHead(400), 'x'.repeat(10_000));
+    else if (index === 2) endless(res.writeHead(200), `data: ${'x'.repeat(10_000)}\n`);
+    else sendError(res, 400, { code: 'bad\n\u001b[2Jcode', message: 'm'.repeat(5000) });
+  });
+  const app = await startApp(t);
+  await connectCompat(app, upstream.url);
+  assert.equal((await ask(app.call)).at(-1).code, 'network');
+  assert.equal(reached.length, 0, 'the key and the text stay with the endpoint');
+  assert.equal((await ask(app.call)).at(-1).code, 'http_400');
+  assert.equal((await ask(app.call)).at(-1).code, 'interrupted');
+  const last = (await ask(app.call)).at(-1);
+  assert.deepEqual([last.code, last.message.length], ['failed', 500]);
+});
+
 test('broken streams and unreachable servers become error events', async t => {
   const upstream = await startUpstream(t, (request, res, index) => {
     if (index === 0) {
@@ -253,7 +277,7 @@ test('leaving the page stops the upstream request', async t => {
   await connectCompat(app, upstream.url);
   const abort = new AbortController();
   const response = await fetch(`${app.origin}/api/llm/stream`, {
-    method: 'POST', headers: { Origin: app.origin, 'Content-Type': 'application/json' },
+    method: 'POST', headers: { ...app.asPage, 'Content-Type': 'application/json' },
     body: JSON.stringify(llmRequest()), signal: abort.signal,
   });
   await response.body.getReader().read();
@@ -274,7 +298,14 @@ test('keys stay on the server and follow their base URL', async t => {
   assert.deepEqual([restyled.body.compat.apiStyle, restyled.body.compat.hint], ['chat', 'cdef']);
   const moved = await connect({ baseUrl: 'https://two.test/v1', apiStyle: 'chat' });
   assert.equal(moved.body.compat.hint, '');
-  assert.equal((await connect({ baseUrl: 'ftp://x', apiStyle: 'chat' })).status, 400);
+  for (const baseUrl of ['ftp://x', 'https://user:pass@one.test/v1', 'https://one.test/v1?key=1']) {
+    assert.equal((await connect({ baseUrl, apiStyle: 'chat' })).status, 400, baseUrl);
+  }
+  const plain = key => connect({ baseUrl: 'http://one.test/v1', apiStyle: 'chat', key });
+  assert.deepEqual([(await plain('sk-abcdef')).status, (await plain('')).status], [400, 200],
+    'a key never travels unencrypted');
+  assert.equal((await connect({ baseUrl: 'http://localhost:1/v1', apiStyle: 'chat', key: 'k\nX: y' })).status, 400);
+  assert.equal((await connect({ baseUrl: 'http://localhost:1/v1', apiStyle: 'chat', key: 'k' })).status, 200);
 
   assert.equal((await app.json('PUT', '/api/settings', { provider: 'openrouter' })).status, 400);
   const removed = await app.json('DELETE', '/api/providers/compat');

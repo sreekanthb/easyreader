@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { APP_NAME } from '../../web/src/config.js';
 import { redirect } from '../http.mjs';
+import { randomToken, sameSecret } from './access.mjs';
 import {
   AuthError, markConnected, markDisconnected, readSecrets, updateSecrets,
 } from './secrets.mjs';
@@ -29,13 +30,11 @@ function cacheOf(ctx) {
   return cache;
 }
 
-const randomToken = () => crypto.randomBytes(32).toString('base64url');
 const sha256 = text => crypto.createHash('sha256').update(text).digest();
-const sameSecret = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS),
+    headers: { Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return response.json();
@@ -46,6 +45,7 @@ function postForm(url, fields) {
     method: 'POST',
     headers: { Accept: 'application/json' },
     body: new URLSearchParams(fields),
+    redirect: 'error', // a redirect would carry the tokens along
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }

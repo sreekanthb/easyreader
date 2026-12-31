@@ -14,7 +14,8 @@ const fileIn = home => path.join(home, 'credentials.json');
 function write(home, secrets) {
   const file = fileIn(home);
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, JSON.stringify(secrets, null, 2), { mode: 0o600 });
+  fs.rmSync(temporary, { force: true });
+  fs.writeFileSync(temporary, JSON.stringify(secrets, null, 2), { mode: 0o600, flag: 'wx' });
   fs.renameSync(temporary, file);
 }
 

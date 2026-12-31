@@ -119,8 +119,12 @@ function toCard(row) {
 }
 
 export function openStore(home) {
-  const db = new DatabaseSync(path.join(home, 'library.db'));
+  const file = path.join(home, 'library.db');
+  const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=NORMAL;');
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (fs.existsSync(file + suffix)) fs.chmodSync(file + suffix, 0o600);
+  }
   const { user_version: version } = db.prepare('PRAGMA user_version').get();
   if (version > MIGRATIONS.length) {
     db.close();

@@ -37,7 +37,8 @@ async function waitForServer() {
       await api('GET', '/api/health');
       $('offline-banner').hidden = true;
       return;
-    } catch {
+    } catch (error) {
+      if (error.code === 'locked') $('offline-banner').textContent = error.message;
       $('offline-banner').hidden = false;
       await new Promise(resolve => { setTimeout(resolve, RETRY_MS); });
     }
@@ -213,11 +214,12 @@ function initOpening() {
 
 /** Reports the result of a sign-in that just returned here; true when it succeeded. */
 function takeSignInResult() {
-  const result = /^#auth=\w+?_(ok|error)(?::(.*))?$/.exec(location.hash);
+  // Any site can link here, so nothing but a plain code is shown.
+  const result = /^#auth=[a-z]+_(ok|error)(?::([\w.-]{1,100}))?$/.exec(location.hash);
   if (!result) return false;
   history.replaceState(null, '', location.pathname + location.search);
   const [, outcome, reason] = result;
-  toast(outcome === 'ok' ? 'Connected.' : `Sign-in failed: ${decodeURIComponent(reason)}`);
+  toast(outcome === 'ok' ? 'Connected.' : `Sign-in failed: ${reason ?? 'unknown_error'}`);
   return outcome === 'ok';
 }
 
@@ -235,7 +237,8 @@ async function boot() {
   const settings = initSettings(app);
   app.openSettings = settings.open;
 
-  const id = new URLSearchParams(location.search).get('paper') ?? sessionStorage.getItem('rpwa.returnPaper');
+  const wanted = new URLSearchParams(location.search).get('paper') ?? sessionStorage.getItem('rpwa.returnPaper');
+  const id = /^[0-9a-f]{64}$/.test(wanted) ? wanted : null; // it becomes part of a request path
   if (id) startOpening('', 'Starting the reader…');
   const run = currentRun;
 

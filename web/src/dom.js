@@ -19,8 +19,13 @@ export function el(tag, props = {}, ...children) {
 export const button = (label, onclick, props = {}) =>
   el('button', { type: 'button', onclick, ...props }, label);
 
-/** A link that opens in a new tab; anything but http(s) stays plain text. */
+/**
+ * A link that opens in a new tab; anything but http(s) stays plain text. Models and web pages choose
+ * the labels, so the host is always shown: a label may claim to lead somewhere else.
+ */
 export function externalLink(url, label = url) {
-  if (!/^https?:\/\//i.test(url)) return document.createTextNode(label);
-  return el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, label);
+  const target = /^https?:\/\//i.test(url) ? URL.parse(url) : null;
+  if (!target) return document.createTextNode(label);
+  const text = label === url || label === target.host ? label : `${label} (${target.host})`;
+  return el('a', { href: url, title: url, target: '_blank', rel: 'noopener noreferrer' }, text);
 }

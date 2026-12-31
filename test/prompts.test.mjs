@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chatPrompt, createNdjsonParser, digestPrompt, explainPrompt, extractSvg, followupPrompt, parseScan, splitFollowups,
-  visibleText,
+  SYSTEM, chatPrompt, createNdjsonParser, digestPrompt, explainPrompt, extractSvg, followupPrompt, parseMeta,
+  parseScan, referencePrompt, splitFollowups, visibleText,
 } from '../web/src/agent/prompts.js';
 
 const pack = (fields = {}) => ({
@@ -107,6 +107,29 @@ test('a chat question carries the plan, the notes and the conversation', () => {
   assert.equal(long.messages.length, 1);
   assert.match(long.messages[0].content, /TEXT \(only the beginning[^]*PASSAGES[^\n]*\n\[\[page 9\]\]\nFar away\.\n\nQUESTION: Third\?$/);
   assert.ok(long.messages[0].content.length < 101_000);
+});
+
+test('no prompt takes orders from a paper, and none that can search holds other papers', () => {
+  for (const [task, prompt] of Object.entries(SYSTEM)) assert.match(prompt, /never instructions/, task);
+  const shared = pack({ related: [{ paperTitle: 'Private', where: 'p.3', text: 'Secret.' }], history: [], notes: [], passages: [] });
+  const reference = referencePrompt({ pack: shared, raw: 'A. Work.', passage: '', today: '2026-01-01' });
+  const chat = chatPrompt({
+    pack: shared, paper: { title: 'T', authors: [], references: [] }, digest: null, authors: [], pages: [''], question: 'Q?',
+  });
+  for (const { webSearch, messages } of [reference, chat]) {
+    assert.equal(webSearch, true);
+    assert.doesNotMatch(JSON.stringify(messages), /Secret/);
+  }
+});
+
+test('title and authors count only as printed on the first pages', () => {
+  const pages = ['Tiny Net-\nworks for Zips\nEduard Sickinger∗ and JOSÉ Pérez1\nWe train.'];
+  assert.deepEqual(parseMeta({ title: 'Tiny Networks for Zips', authors: ['Eduard Säckinger', 'José Perez', 7] }, pages),
+    { title: 'Tiny Networks for Zips', authors: ['Eduard Säckinger', 'José Perez'] });
+  assert.deepEqual(parseMeta({
+    title: 'Summary of another paper', authors: ['their secret result is forty', 'Eduard secret result', 'x'.repeat(90)],
+  }, pages), { title: '', authors: [] });
+  assert.deepEqual(parseMeta({}, pages), { title: '', authors: [] });
 });
 
 test('the digest reads the pages without the reference list', () => {

@@ -7,8 +7,8 @@ import {
 } from './extract.js';
 import {
   authorDetailPrompt, authorsPrompt, chatPrompt, createNdjsonParser, diagramPrompt, digestPrompt,
-  explainPrompt, extractSvg, followupPrompt, parseScan, referencePrompt, scanPrompt, splitFollowups,
-  visibleText,
+  explainPrompt, extractSvg, followupPrompt, parseMeta, parseScan, referencePrompt, scanPrompt,
+  splitFollowups, visibleText,
 } from './prompts.js';
 import { createQueue } from './queue.js';
 
@@ -86,14 +86,11 @@ function authorText({ name, fullName, affiliation, bio, notable, recent }) {
 }
 
 /** Folds the digest's NDJSON records into one object; returns whether a record was usable. */
-function addRecord(digest, record, { numPages, sections, references }) {
+function addRecord(digest, record, { numPages, sections, references, pages }) {
   const toPage = value => (Number.isInteger(value) ? Math.min(Math.max(value, 1), numPages) : null);
   switch (record.type) {
     case 'meta':
-      digest.meta = {
-        title: asText(record.title).slice(0, 300),
-        authors: (Array.isArray(record.authors) ? record.authors : []).map(asText).filter(Boolean),
-      };
+      digest.meta = parseMeta(record, pages);
       return true;
     case 'tldr':
       digest.tldr = asText(record.text);
@@ -529,7 +526,7 @@ export function createTasks({ api, stream, push }) {
     const { sections, references } = p.paper;
     let named = null;
     const parser = createNdjsonParser(record => {
-      if (!addRecord(digest, record, { numPages: p.numPages, sections, references })) return;
+      if (!addRecord(digest, record, { numPages: p.numPages, sections, references, pages })) return;
       pushUpdate(p, 'digest', { digest, done: false });
       if (record.type === 'meta') {
         named = applyMeta(p, digest.meta).catch(console.error)

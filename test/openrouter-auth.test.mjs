@@ -23,17 +23,20 @@ test('OpenRouter sign-in proves possession of the verifier and stores the key', 
     upstream: { openrouter: `http://127.0.0.1:${openrouter.address().port}` },
   });
   const locationOf = async url => (await app.call('GET', url)).headers.get('location');
-  const finish = () => locationOf('/auth/openrouter/callback?code=c1');
+  const finish = (state = app.ctx.pending.openrouter?.state ?? 'x'.repeat(43)) =>
+    locationOf(`/auth/openrouter/callback/${state}?code=c1`);
 
   assert.equal(await finish(), '/#auth=openrouter_error:expired');
 
   const target = new URL(await locationOf('/auth/openrouter/start'));
-  const { verifier } = app.ctx.pending.openrouter;
+  const { state, verifier } = app.ctx.pending.openrouter;
   assert.deepEqual(Object.fromEntries(target.searchParams), {
-    callback_url: `${app.origin}/auth/openrouter/callback`,
+    callback_url: `${app.origin}/auth/openrouter/callback/${state}`,
     code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
     code_challenge_method: 'S256',
   });
+  assert.equal(await finish('y'.repeat(43)), '/#auth=openrouter_error:expired');
+  assert.equal(exchanges.length, 0, 'a callback nobody asked for changes nothing');
   assert.equal(await finish(), '/#auth=openrouter_error:exchange_failed');
   assert.equal(readSecrets(app.home).openrouter, undefined);
 

@@ -1,5 +1,7 @@
+import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { normalize } from '../web/src/text.js';
 import * as chatgpt from './auth/chatgpt.mjs';
 import * as openrouter from './auth/openrouter.mjs';
@@ -100,7 +102,7 @@ function getPaperFile(ctx, req, res, [id]) {
     'Content-Length': stat.size,
     'Cache-Control': 'private, no-cache',
   });
-  fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  pipeline(fs.createReadStream(file), res, () => {}); // closes the file when the browser leaves
 }
 
 function getPaperText(ctx, req, res, [id]) {
@@ -227,7 +229,9 @@ async function postStream(ctx, req, res) {
   });
   const request = { tier, system, messages, webSearch, maxTokens };
   for await (const event of streamLLM(ctx, request, abort.signal)) {
-    res.write(`data: ${JSON.stringify(event)}\n\n`);
+    if (!res.write(`data: ${JSON.stringify(event)}\n\n`)) {
+      await once(res, 'drain', { signal: abort.signal }).catch(() => {});
+    }
   }
   res.end();
 }
@@ -238,9 +242,12 @@ async function getModels(ctx, req, res, [id]) {
   sendJson(res, 200, { models: await providers.listModels(ctx, id) });
 }
 
+/** Anything else cannot be sent in a header, and the error about it would show the key. */
+const isKey = v => isString(v) && /^[\x21-\x7e]*$/.test(v.trim());
+
 async function putAnthropic(ctx, req, res) {
   const { key } = await readJson(req);
-  check(isString(key) && key.trim(), 'Enter an API key.');
+  check(isKey(key) && key.trim(), 'Enter an API key.');
   providers.connectAnthropic(ctx, key.trim());
   sendStatus(ctx, res);
 }
@@ -249,8 +256,10 @@ async function putCompat(ctx, req, res) {
   const { baseUrl, apiStyle, key } = await readJson(req);
   const url = isString(baseUrl) ? URL.parse(baseUrl.trim()) : null;
   check(url && /^https?:$/.test(url.protocol), 'Enter a base URL that starts with http or https.');
+  check(!url.username && !url.password && !url.search && !url.hash,
+    'The base URL must not contain a user name, a password or a query.');
   check(apiStyle === 'responses' || apiStyle === 'chat', 'apiStyle must be responses or chat.');
-  check(key === undefined || isString(key), 'key must be a string.');
+  check(key === undefined || isKey(key), 'This is not a valid API key.');
   providers.connectCompat(ctx, {
     baseUrl: baseUrl.trim().replace(/\/+$/, ''), apiStyle, key: key?.trim(),
   });
@@ -313,7 +322,7 @@ const ROUTES = [
   ['GET', /^\/auth\/chatgpt\/start$/, chatgpt.start],
   ['GET', /^\/auth\/callback$/, chatgpt.callback],
   ['GET', /^\/auth\/openrouter\/start$/, openrouter.start],
-  ['GET', /^\/auth\/openrouter\/callback$/, openrouter.callback],
+  ['GET', /^\/auth\/openrouter\/callback\/([\w-]{43})$/, openrouter.callback],
 ];
 
 /** Runs the matching route; resolves false when none matches. */

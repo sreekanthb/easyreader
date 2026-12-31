@@ -199,6 +199,12 @@ test('cards of one person are merged, preferring sources and then the longer nam
   assert.deepEqual(sourced('sign').map(a => a[1]), ['Y. LeCun', null]);
 });
 
+test('a sourced card of a full name is not replaced by one that claims to be the same person', async t => {
+  const list = await people(t, { one: ['One', ['Yann LeCun']] },
+    [['Yann LeCun'], ['Yann Andre LeCun', 'Yann LeCun', ['One']]]);
+  assert.equal(list('one')[0][1], 'Yann LeCun');
+});
+
 test('a similar name alone does not make two authors one', async t => {
   const strangers = await people(t, {
     one: ['One', ['J. Wang', 'A. Example']], two: ['Two', ['Jing Wang', 'B. Sample']],

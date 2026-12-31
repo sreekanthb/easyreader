@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { doc, fixture, startApp } from './helpers/app.mjs';
 
 /** fetch() refuses to set Host and normalises paths, so these go through http. */
@@ -26,8 +28,8 @@ test('only the loopback host name is served', async t => {
 });
 
 test('the API needs same-origin evidence and never sends CORS headers', async t => {
-  const { ctx, origin } = await startApp(t);
-  const get = headers => raw(ctx, { path: '/api/health', headers });
+  const { ctx, origin, asPage: { Cookie } } = await startApp(t);
+  const get = headers => raw(ctx, { path: '/api/health', headers: { Cookie, ...headers } });
   assert.equal((await get({})).statusCode, 403);
   assert.equal((await get({ Origin: 'http://evil.test' })).statusCode, 403);
   assert.equal((await get({ 'Sec-Fetch-Site': 'cross-site' })).statusCode, 403);
@@ -37,7 +39,26 @@ test('the API needs same-origin evidence and never sends CORS headers', async t 
   assert.equal(ok.headers['access-control-allow-origin'], undefined);
 });
 
-test('static files stay inside web/ and HTML carries the CSP', async t => {
+test('only a browser that opened the printed link can use the API or start a sign-in', async t => {
+  const { ctx, home, asPage: { Origin, Cookie } } = await startApp(t);
+  const status = async (path, headers = {}) => (await raw(ctx, { path, headers: { Origin, ...headers } })).statusCode;
+  for (const path of ['/api/papers', '/auth/chatgpt/start', '/auth/openrouter/start']) {
+    assert.equal(await status(path), 401, path);
+    assert.equal(await status(path, { Cookie: `access-${ctx.port}=wrong` }), 401, path);
+  }
+  assert.equal(await status('/api/papers', { Cookie: `other=1; ${Cookie}` }), 200);
+
+  assert.equal((await raw(ctx, { path: '/?key=wrong' })).headers['set-cookie'], undefined);
+  const { statusCode, headers } = await raw(ctx, { path: `/?key=${ctx.accessKey}` });
+  assert.deepEqual([statusCode, headers.location], [302, '/']);
+  assert.match(headers['set-cookie'][0], /^access-\d+=[\w-]{43}; Path=\/; HttpOnly; SameSite=Strict; /);
+
+  for (const file of ['access-key', 'library.db', 'library.db-wal']) {
+    assert.equal(fs.statSync(path.join(home, file)).mode & 0o777, 0o600, file);
+  }
+});
+
+test('static files stay inside web/ and carry the security headers', async t => {
   const { ctx } = await startApp(t);
   for (const path of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json', '/src']) {
     assert.equal((await raw(ctx, { path })).statusCode, 404, path);
@@ -46,12 +67,16 @@ test('static files stay inside web/ and HTML carries the CSP', async t => {
   assert.equal(page.statusCode, 200);
   assert.match(page.headers['content-security-policy'], /default-src 'self'/);
   assert.equal(page.headers['cache-control'], 'no-cache');
+  assert.equal(page.headers['x-dns-prefetch-control'], 'off');
+  assert.equal(page.headers['cross-origin-resource-policy'], 'same-origin');
+  const worker = await raw(ctx, { path: '/src/agent/worker.js' });
+  assert.match(worker.headers['content-security-policy'], /connect-src 'self'/, 'workers need their own policy');
   const again = await raw(ctx, { headers: { 'If-None-Match': page.headers.etag } });
   assert.equal(again.statusCode, 304);
 });
 
 test('uploading is idempotent and keyed by content', async t => {
-  const { upload, call, origin } = await startApp(t);
+  const { upload, call, origin, asPage } = await startApp(t);
   const first = await upload('sample-paper.pdf');
   const id = crypto.createHash('sha256').update(fixture('sample-paper.pdf')).digest('hex');
   assert.equal(first.body.id, id);
@@ -63,7 +88,7 @@ test('uploading is idempotent and keyed by content', async t => {
   assert.deepEqual(Buffer.from(await file.arrayBuffer()), fixture('sample-paper.pdf'));
 
   const bad = await fetch(`${origin}/api/papers`, {
-    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/pdf' }, body: 'hello',
+    method: 'POST', headers: { ...asPage, 'Content-Type': 'application/pdf' }, body: 'hello',
   });
   assert.equal(bad.status, 415);
   assert.equal((await bad.json()).error.code, 'not_pdf');

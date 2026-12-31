@@ -3,7 +3,9 @@ import { $, button, el } from '../dom.js';
 import { missingSetup } from '../providers.js';
 import { state, subscribe } from '../state.js';
 import { loading } from '../ui.js';
-import { authorDetails, errorBox, libraryChips, sourceList, unverifiedBadge } from './card.js';
+import {
+  AUTHOR_SOURCES, authorDetails, errorBox, libraryChips, sourceList, unverifiedBadge,
+} from './card.js';
 import { scanNotice, setupPrompt } from './plan.js';
 import { openingText } from './status.js';
 
@@ -21,7 +23,7 @@ export function initAuthors(app) {
     if (status !== 'ready') return [];
     return [
       ...authorDetails(card.data, name),
-      sourceList(card.sources),
+      sourceList(card.sources, AUTHOR_SOURCES),
       unverifiedBadge(card.verified),
       card.key && button('More', () => app.explore.start('action',
         { paperId: state.paper.id, cardKey: key, action: 'author_detail' })),

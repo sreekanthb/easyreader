@@ -65,7 +65,11 @@ function peopleOf(store, paperId) {
     other.names.some(theirs => theirs !== name && canBeSame(coauthor, theirs)));
 
   function cardOf(wanted, key) {
-    const known = people.find(person => person.card.key === key)?.names ?? new Set([wanted]);
+    // A full name with its own sourced card is never replaced by one that only claims to be it.
+    const isAbbreviated = wanted.split(' ').some(name => name.length === 1);
+    const own = people.find(person => person.card.key === key);
+    if (own?.card.verified && !isAbbreviated) return own;
+    const known = own?.names ?? new Set([wanted]);
     const isSame = ({ card, names, works }) => {
       if (card.key === key || !names.isDisjointFrom(known)) return true;
       const similar = [...names].filter(name => canBeSame(wanted, name));

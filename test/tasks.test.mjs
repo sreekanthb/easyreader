@@ -41,7 +41,7 @@ async function setup(t, { connect = true } = {}) {
   };
   async function* stream(path, body, signal) {
     const response = await fetch(server.origin + path, {
-      method: 'POST', headers: { Origin: server.origin, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { ...server.asPage, 'Content-Type': 'application/json' },
       body: JSON.stringify(body), signal,
     });
     for (const frame of (await response.text()).split('\n\n').filter(Boolean)) yield JSON.parse(frame.slice(6));

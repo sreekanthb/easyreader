@@ -1,7 +1,7 @@
 // Provider connections and models, the provider badge, and the ChatGPT plan notice.
 import { api } from '../api.js';
 import { APP_NAME } from '../config.js';
-import { $, button, el, externalLink } from '../dom.js';
+import { $, button, el } from '../dom.js';
 import { state, subscribe, update } from '../state.js';
 import { attempt, fillDialog, openDialog, toast } from '../ui.js';
 
@@ -142,7 +142,8 @@ export function initSettings(app) {
   function renderBadge({ active, compat }) {
     const badge = $('provider-badge');
     const content = {
-      chatgpt: () => ['Using ChatGPT plan ', externalLink(USAGE_URL, 'Manage usage')],
+      chatgpt: () => ['Using ChatGPT plan ',
+        el('a', { href: USAGE_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Manage usage')],
       openrouter: () => ['OpenRouter'],
       anthropic: () => ['Anthropic API key'],
       compat: () => [new URL(compat.baseUrl).host],

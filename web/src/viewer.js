@@ -51,6 +51,8 @@ export async function initViewer() {
     eventBus,
     linkService,
     imageResourcesPath: `${BASE}web/images/`,
+    // Links work, but form fields are only drawn: a PDF cannot ask for a password.
+    annotationMode: pdfjsLib.AnnotationMode.ENABLE,
   });
   linkService.setViewer(viewer);
 

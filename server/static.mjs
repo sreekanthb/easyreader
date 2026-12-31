@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { HttpError } from './http.mjs';
 
@@ -21,7 +22,7 @@ const MIME = {
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
-  "worker-src 'self' blob:",
+  "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self' data: blob:",
@@ -54,7 +55,8 @@ export function serveStatic(req, res, pathname) {
     ? 'public, max-age=31536000, immutable'
     : 'no-cache');
   const type = MIME[path.extname(file)] ?? 'application/octet-stream';
-  if (type.startsWith('text/html')) res.setHeader('Content-Security-Policy', CSP);
+  // On every file, because a worker follows the policy it is served with, not that of the page.
+  res.setHeader('Content-Security-Policy', CSP);
   if (req.headers['if-none-match'] === etag) {
     res.writeHead(304).end();
     return;
@@ -64,5 +66,5 @@ export function serveStatic(req, res, pathname) {
     res.end();
     return;
   }
-  fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  pipeline(fs.createReadStream(file), res, () => {}); // closes the file when the browser leaves
 }

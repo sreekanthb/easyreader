@@ -3,7 +3,7 @@ import * as chatgpt from '../auth/chatgpt.mjs';
 import {
   AuthError, markConnected, markDisconnected, readSecrets, updateSecrets,
 } from '../auth/secrets.mjs';
-import { HttpError } from '../http.mjs';
+import { HttpError, readText } from '../http.mjs';
 import * as anthropicWire from './anthropic.mjs';
 import * as chatWire from './chat.mjs';
 import * as responsesWire from './responses.mjs';
@@ -81,7 +81,7 @@ export const adapterFor = (ctx, provider) => ADAPTERS[provider](ctx);
 
 /** Reads a failed provider response into `{code, message, status, requestId}`. */
 export async function readFailure(response) {
-  const text = await response.text();
+  const text = await readText(response, 64_000);
   let body = null;
   try {
     body = JSON.parse(text);
@@ -134,9 +134,10 @@ export async function listModels(ctx, provider) {
   try {
     response = await fetch(adapter.modelsUrl, {
       headers: { Accept: 'application/json', ...await adapter.headers(false) },
+      redirect: 'error',
       signal: AbortSignal.timeout(20_000),
     });
-    if (response.ok) body = await response.json();
+    if (response.ok) body = JSON.parse(await readText(response, 10_000_000));
   } catch (error) {
     throw new HttpError(502, 'upstream_error', error instanceof AuthError
       ? error.message
@@ -156,9 +157,13 @@ export function connectAnthropic(ctx, key) {
 /** Without a `key` the saved one is kept, but never carried over to another base URL. */
 export function connectCompat(ctx, { baseUrl, apiStyle, key }) {
   const sameServer = compatSettings(ctx).baseUrl === baseUrl;
-  updateSecrets(ctx.home, secrets => {
-    secrets.compat = { key: key ?? (sameServer ? secrets.compat?.key : undefined) ?? '' };
-  });
+  const used = key ?? (sameServer ? readSecrets(ctx.home).compat?.key : undefined) ?? '';
+  const { protocol, hostname } = new URL(baseUrl);
+  if (used && protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
+    throw new HttpError(400, 'bad_request',
+      'Use https: over http, anyone on the network could read the API key.');
+  }
+  updateSecrets(ctx.home, secrets => { secrets.compat = { key: used }; });
   ctx.store.setSetting('compat', { baseUrl, apiStyle, configured: true });
   markConnected(ctx, 'compat');
 }

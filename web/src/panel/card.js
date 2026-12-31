@@ -20,8 +20,11 @@ const BAD_DIAGRAM = 'The diagram could not be rendered.';
 
 const shorten = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
-export const sourceList = sources => sources.length > 0 && el('div', { className: 'sources' },
-  el('h4', {}, 'Sources'),
+/** The sources of an author are named by the model; elsewhere the provider's search reports them. */
+export const AUTHOR_SOURCES = 'Sources named by the AI';
+
+export const sourceList = (sources, heading = 'Sources') => sources.length > 0 && el('div', { className: 'sources' },
+  el('h4', {}, heading),
   el('ul', {}, sources.map(({ url, title }) => el('li', {}, externalLink(url, title || url)))));
 
 export const unverifiedBadge = verified => verified === false &&
@@ -64,11 +67,15 @@ export const libraryChips = (heading, papers, openStored) => papers.length > 0 &
     papers.map(({ paperId, title, where }) => button(where ? `${title} · ${where}` : title,
       () => openStored(paperId), { className: 'chip' })));
 
+/** Elements that a few characters can make endlessly expensive to draw; the prompt allows none of them. */
+const COSTLY_SVG = 'use, pattern, filter, mask, image, foreignObject';
+
 /** An image of the SVG, or null when it is not a usable diagram. As an image it cannot run code. */
 function diagramImage(svg, subject) {
   if (svg.length > MAX_SVG_CHARS) return null;
   const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
   if (parsed.documentElement.localName !== 'svg' || parsed.querySelector('parsererror')) return null;
+  if (parsed.querySelector(COSTLY_SVG)) return null;
   const src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const release = () => URL.revokeObjectURL(src);
   return el('img', {
@@ -175,7 +182,8 @@ export class CardView {
       this.body.replaceChildren(renderMarkdown(text));
     }
     const badge = WEB_KINDS.has(kind) && unverifiedBadge(verified);
-    this.sources.replaceChildren(...[sourceList(sources), badge].filter(Boolean));
+    const list = sourceList(sources, kind === 'author' ? AUTHOR_SOURCES : undefined);
+    this.sources.replaceChildren(...[list, badge].filter(Boolean));
     if (kind === 'author') {
       const chips = libraryChips('Also in your library', this.actions.alsoIn(),
         this.actions.openStored);

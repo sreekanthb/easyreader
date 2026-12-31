@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { accessCookie } from '../../server/auth/access.mjs';
 import { createApp, listen } from '../../server/main.mjs';
 
 export const fixture = name =>
@@ -22,11 +23,14 @@ export async function startApp(t, { home = tempHome(t), upstream } = {}) {
     app.ctx.store.close();
   });
 
+  /** What the app's own page sends along. */
+  const asPage = { Origin: origin, Cookie: accessCookie(app.ctx).split(';')[0] };
+
   const call = (method, url, body, headers = {}) => fetch(origin + url, {
     method,
     redirect: 'manual',
     headers: {
-      Origin: origin,
+      ...asPage,
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...headers,
     },
@@ -42,7 +46,7 @@ export async function startApp(t, { home = tempHome(t), upstream } = {}) {
     });
     return { status: response.status, body: await response.json() };
   };
-  return { app, ctx: app.ctx, home, origin, call, json, upload };
+  return { app, ctx: app.ctx, home, origin, asPage, call, json, upload };
 }
 
 /** A document body for `PUT /api/papers/:id/doc`. */

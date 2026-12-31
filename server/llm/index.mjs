@@ -12,8 +12,13 @@ function actionFor(provider, status, code) {
   return status === 401 || status === 402 || status === 403 ? 'settings' : null;
 }
 
+/** Codes and messages may be the endpoint's own words, and codes are written to the terminal. */
 const failure = (provider, { code, message, status = null, requestId = null, action }) => ({
-  type: 'error', code, message, status, requestId,
+  type: 'error',
+  code: /^[\w.-]{1,100}$/.test(code) ? code : 'failed',
+  message: String(message).slice(0, 500),
+  status,
+  requestId,
   action: action ?? actionFor(provider, status, code),
 });
 
@@ -34,6 +39,7 @@ async function* run(ctx, provider, model, request, signal) {
       ...await adapter.headers(force),
     },
     body: JSON.stringify(adapter.wire.buildBody(desc, request, useSearch)),
+    redirect: 'error', // a redirect would carry the key and the paper along
     signal,
   });
 

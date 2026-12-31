@@ -1,3 +1,6 @@
+/** Far more than any answer; an endless one counts as cut off. */
+const MAX_BYTES = 20_000_000;
+
 /** Splits a byte stream of server-sent events into `{event, data}` messages. */
 export async function* parseSSE(byteStream) {
   const decoder = new TextDecoder();
@@ -25,13 +28,18 @@ export async function* parseSSE(byteStream) {
 
   const withoutCR = line => (line.endsWith('\r') ? line.slice(0, -1) : line);
 
+  let size = 0;
   for await (const chunk of byteStream) {
+    size += chunk.length;
+    if (size > MAX_BYTES) return;
+    // What is left in the buffer is known to hold no line end.
+    let end = buffer.length;
     buffer += decoder.decode(chunk, { stream: true });
     let start = 0;
-    let end;
-    while ((end = buffer.indexOf('\n', start)) >= 0) {
+    while ((end = buffer.indexOf('\n', end)) >= 0) {
       const message = feed(withoutCR(buffer.slice(start, end)));
-      start = end + 1;
+      end++;
+      start = end;
       if (message) yield message;
     }
     buffer = buffer.slice(start);
