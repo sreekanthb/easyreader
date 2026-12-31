@@ -14,6 +14,7 @@
   <header id="topbar">
     <button type="button" id="btn-open" class="primary">Open PDF</button>
     <input type="file" id="file-input" accept="application/pdf" hidden>
+    <button type="button" id="btn-import">From URL</button>
     <button type="button" id="btn-library">Library</button>
     <h1 id="paper-title">EasyReader</h1>
     <span id="provider-badge" hidden></span>
@@ -79,6 +80,7 @@
 
   <dialog id="dlg-settings" aria-label="Settings"></dialog>
   <dialog id="dlg-library" aria-label="Library"></dialog>
+  <dialog id="dlg-import" aria-label="Import from URL"></dialog>
   <dialog id="dlg-welcome" aria-label="ChatGPT plan"></dialog>
   <div id="toast" role="status" popover="manual"></div>
 </body>

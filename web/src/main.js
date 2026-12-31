@@ -5,6 +5,7 @@ import { $ } from './dom.js';
 import { initAuthors } from './panel/authors.js';
 import { initChat } from './panel/chat.js';
 import { initExplore } from './panel/explore.js';
+import { initImport } from './panel/import.js';
 import { initLibrary, nameOf, showStart } from './panel/library.js';
 import { initPlan } from './panel/plan.js';
 import { initReferences } from './panel/references.js';
@@ -130,8 +131,9 @@ function openFile(file) {
   return attempt(() => openPaper(file.name, file.arrayBuffer(), uploadPdf(file)));
 }
 
-function openStored(id, name = '') {
-  return attempt(() => openPaper(name, downloadPdf(id), Promise.resolve({ id, known: true })));
+/** A paper that is not `known` was just added; it is removed again when it cannot be opened. */
+function openStored(id, name = '', known = true) {
+  return attempt(() => openPaper(name, downloadPdf(id), Promise.resolve({ id, known })));
 }
 
 async function closePaper() {
@@ -234,6 +236,7 @@ async function boot() {
   initReferences(app);
   initStatus();
   initLibrary(app);
+  app.openImport = initImport(app);
   const settings = initSettings(app);
   app.openSettings = settings.open;
 

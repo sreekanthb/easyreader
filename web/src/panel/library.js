@@ -51,7 +51,9 @@ export async function showStart(app) {
   zone.replaceChildren(
     el('h2', {}, 'Drop a PDF here'),
     el('p', {}, 'or'),
-    button('Open PDF', () => $('file-input').click(), { className: 'primary' }),
+    el('div', { className: 'actions' },
+      button('Open PDF', () => $('file-input').click(), { className: 'primary' }),
+      button('Import from URL', app.openImport)),
     ...(recent.length > 0 ? [
       el('h3', {}, 'Recent papers'),
       el('ul', { className: 'plain' }, recent.map(paper => el('li', {},

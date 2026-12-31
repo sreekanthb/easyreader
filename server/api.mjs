@@ -6,6 +6,7 @@ import { normalize } from '../web/src/text.js';
 import * as chatgpt from './auth/chatgpt.mjs';
 import * as openrouter from './auth/openrouter.mjs';
 import { authorsFor, buildContext } from './context.mjs';
+import { downloadPdf } from './download.mjs';
 import { HttpError, readBytes, readJson, sendJson } from './http.mjs';
 import { streamLLM } from './llm/index.mjs';
 import * as providers from './llm/providers.mjs';
@@ -72,12 +73,24 @@ async function uploadPaper(ctx, req, res) {
   if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-') {
     throw new HttpError(415, 'not_pdf', 'This file is not a PDF.');
   }
+  addPaper(ctx, res, bytes, req.headers['x-file-name']);
+}
+
+/** `name` may be percent-encoded. */
+function addPaper(ctx, res, bytes, name) {
   const id = sha256hex(bytes);
   ctx.store.writePdf(id, bytes);
-  const { known } = ctx.store.upsertPaper({
-    id, name: uploadName(req.headers['x-file-name']), bytes: bytes.length,
-  });
+  const { known } = ctx.store.upsertPaper({ id, name: uploadName(name), bytes: bytes.length });
   sendJson(res, 200, { id, known, paper: ctx.store.getPaper(id) });
+}
+
+async function importPaper(ctx, req, res) {
+  const { url } = await readJson(req);
+  check(isString(url) && url.length <= 4000, 'url must be a string.');
+  const abort = new AbortController();
+  res.on('close', () => abort.abort());
+  const { bytes, name } = await downloadPdf(url.trim(), { signal: abort.signal, isPrivate: ctx.isPrivate });
+  addPaper(ctx, res, bytes, name);
 }
 
 function getPaper(ctx, req, res, [id]) {
@@ -300,6 +313,7 @@ const paperPath = suffix => new RegExp(`^/api/papers/${ID}${suffix}$`);
 const ROUTES = [
   ['GET', /^\/api\/health$/, (ctx, req, res) => sendJson(res, 200, { ok: true })],
   ['POST', /^\/api\/papers$/, uploadPaper],
+  ['POST', /^\/api\/papers\/import$/, importPaper],
   ['GET', /^\/api\/papers$/, (ctx, req, res) => sendJson(res, 200, { papers: ctx.store.listPapers() })],
   ['GET', paperPath(''), getPaper],
   ['PATCH', paperPath(''), patchPaper],

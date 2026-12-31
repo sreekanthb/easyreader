@@ -34,7 +34,7 @@ export async function readText(response, limit) {
 
 export async function readBytes(req, limit = 100_000_000) {
   const tooLarge = () =>
-    new HttpError(413, 'too_large', `The request body is larger than ${limit / 1e6} MB.`);
+    new HttpError(413, 'too_large', `This is larger than ${limit / 1e6} MB.`);
   if (Number(req.headers['content-length']) > limit) throw tooLarge();
   const chunks = [];
   let size = 0;
