@@ -1,6 +1,6 @@
 # EasyReader
 
-EasyReader is an AI companion for reading scientific papers. Open a PDF, and an agent plans your reading, explains what you select, looks up the authors and references, and answers your questions while the paper stays in front of you.
+EasyReader is an AI companion for reading scientific papers, books and other PDFs. Open one, and an agent plans your reading, explains what you select, looks up the authors and references, and answers your questions while the page stays in front of you.
 
 It runs on your own computer and works with the AI account you already have.
 
@@ -46,14 +46,15 @@ It runs on your own computer and works with the AI account you already have.
   </tr>
 </table>
 
+- **Papers, books and more:** open any PDF up to 100 MB. For a long book, the reading plan is based on the opening part and the chapter headings; explanations work on every page, and a question brings in the passages that match its words. E-books must be PDFs; EPUB is not supported.
 - **Reading plan:** a short summary, what to know first, and the order in which to read, as a graph or a list.
 - **Explanations:** select a word or a passage to get an explanation, then ask for a simpler or deeper one, a diagram, or a follow-up.
 - **Chat:** ask about the whole paper, for example "explain all the know-first concepts" or "write the method as code".
 - **Authors and references:** who wrote the paper, what else they did, and what a cited work contributes. These lookups use web search if your AI provider offers it.
 - **Import from URL:** paste a link to a PDF or to the page of a paper, for example on arXiv.
 - **Your instructions:** in **Settings**, tell the agent how to answer you, for example for a beginner or in another language.
-- **Library:** papers and answers are kept, and explanations can build on papers you read before.
-- **Scanned papers:** your AI provider reads the pages as pictures, and you can then select their text.
+- **Library:** your PDFs and answers are kept, and explanations can build on what you read before.
+- **Scanned pages:** your AI provider reads them as pictures, and you can then select their text.
 - **Dark theme:** for the app and for the pages of the PDF.
 
 ## Install
@@ -101,19 +102,19 @@ Install and start EasyReader from https://github.com/sreekanthb/easyreader.
 | Variable | Meaning | Default |
 |---|---|---|
 | `EASYREADER_PORT` | Port of the local server | `7272` |
-| `EASYREADER_HOME` | Folder for papers, answers and credentials | `~/.easyreader` |
+| `EASYREADER_HOME` | Folder for PDFs, answers and credentials | `~/.easyreader` |
 
 ## Usage and cost
 
-Requests go through your own AI account and count towards its limits or costs. Opening a new paper takes two requests: the reading plan and the authors. Every explanation, lookup and question takes one more. A scan takes one request per page; scans of more than 40 pages wait until you ask.
+Requests go through your own AI account and count towards its limits or costs. Opening a new PDF takes two requests: the reading plan and the authors. Every explanation, lookup and question takes one more. A scan takes one request per page; scans of more than 40 pages wait until you ask.
 
 ## Privacy and security
 
-- **What stays with you:** papers, answers and credentials are stored in `~/.easyreader`, readable only by your user account. There is no EasyReader server and no tracking.
-- **What is sent:** the text of a paper, or the pictures of a scan, your questions, your instructions and the related notes go to the AI provider you connect. For authors, references and chat, the provider may also search the web, for example for names and titles.
+- **What stays with you:** PDFs, answers and credentials are stored in `~/.easyreader`, readable only by your user account. There is no EasyReader server and no tracking.
+- **What is sent:** the text of what you read, or the pictures of a scan, your questions, your instructions and the related notes go to the AI provider you connect. For authors, references and chat, the provider may also search the web, for example for names and titles.
 - **Import from URL:** your computer downloads the PDF directly from the website you name. Addresses inside private networks are refused.
 - **Local only:** the server accepts connections from your own computer only, and only from a browser that opened the link with the key. Do not make it reachable from a network or the internet.
-- **Untrusted papers:** a PDF or a web page can contain text meant to mislead the AI. EasyReader limits what this can do: scripts in PDFs do not run, requests that can search the web contain no text from your other papers, and links show where they lead. It cannot guarantee that an answer is right, so check what matters in the paper itself.
+- **Untrusted files:** a PDF or a web page can contain text meant to mislead the AI. EasyReader limits what this can do: scripts in PDFs do not run, requests that can search the web contain no text from your other papers, and links show where they lead. It cannot guarantee that an answer is right, so check what matters in the original.
 
 Found a security problem? Please report it privately under **Security → Report a vulnerability** on GitHub, not in a public issue.
 

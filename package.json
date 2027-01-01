@@ -1,7 +1,7 @@
 {
   "name": "easyreader",
   "version": "0.1.0",
-  "description": "An AI companion for reading scientific papers, on your own computer",
+  "description": "An AI companion for reading scientific papers, books and other PDFs, on your own computer",
   "private": true,
   "license": "MIT",
   "homepage": "https://github.com/sreekanthb/easyreader",
