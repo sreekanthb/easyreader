@@ -111,7 +111,7 @@ export class CardView {
         el('div', { className: 'card-line' },
           el('span', { className: 'kind' }, label),
           info.page && button(`p.${info.page}`, () => actions.goToPage(info.page),
-            { className: 'link', title: 'Show in the paper' }),
+            { className: 'link', title: 'Go to this page' }),
           this.controls),
         el('h3', { title: info.subject }, info.kind === 'chat' ? info.subject : shorten(info.subject, 80))),
       this.gloss, this.body, this.status, this.note, this.sources, this.library, this.footer);

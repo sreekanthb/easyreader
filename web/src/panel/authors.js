@@ -40,7 +40,7 @@ export function initAuthors(app) {
   function content() {
     const { opening, paper, authors, notice } = state;
     if (opening) return [loading(openingText(opening))];
-    if (!paper) return [el('p', { className: 'empty' }, 'Open a paper to see its authors.')];
+    if (!paper) return [el('p', { className: 'empty' }, 'Open a PDF to see its authors.')];
     if (notice === 'no_text') return [scanNotice(app)];
     // Until the agent reports, show the names found in the PDF.
     const known = authors.length > 0
@@ -49,7 +49,7 @@ export function initAuthors(app) {
     if (known.length === 0) {
       return [paper.hasDoc
         ? el('p', { className: 'empty' }, 'No author names were found in this PDF.')
-        : loading('Reading the text of the paper…')];
+        : loading('Reading the text of the PDF…')];
     }
     // One request looks up all authors, so its failure is shown once.
     const failed = known.find(author => author.error);

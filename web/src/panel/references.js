@@ -21,9 +21,9 @@ export function initReferences(app) {
   function content() {
     const { opening, paper, notice } = state;
     if (opening) return loading(openingText(opening));
-    if (!paper) return el('p', { className: 'empty' }, 'Open a paper to see its references.');
+    if (!paper) return el('p', { className: 'empty' }, 'Open a PDF to see its references.');
     if (notice === 'no_text') return scanNotice(app);
-    if (!paper.hasDoc) return loading('Reading the text of the paper…');
+    if (!paper.hasDoc) return loading('Reading the text of the PDF…');
     if (paper.references.length === 0) {
       return el('p', { className: 'empty' }, 'No reference list was found in this PDF.');
     }

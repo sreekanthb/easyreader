@@ -30,7 +30,7 @@ test('a paper that is being opened is named as soon as its name is known', () =>
   assert.deepEqual(panelStatus(app({ opening: { name: 'x.pdf' } })),
     { name: 'x.pdf', text: 'Opening…', busy: true, tabs: ALL });
   assert.deepEqual(panelStatus(app({ opening: { name: '' } })),
-    { name: '', text: 'Opening paper…', busy: true, tabs: ALL });
+    { name: '', text: 'Opening PDF…', busy: true, tabs: ALL });
 });
 
 test('until the text is read every tab waits, and the file name stands in for the title', () => {

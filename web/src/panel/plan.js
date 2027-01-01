@@ -125,10 +125,10 @@ export function initPlan(app) {
   function content() {
     const { opening, paper, digest, notice } = state;
     if (opening) return [loading(openingText(opening))];
-    if (!paper) return [el('p', { className: 'empty' }, 'Open a paper to get a reading plan.')];
+    if (!paper) return [el('p', { className: 'empty' }, 'Open a PDF to get a reading plan.')];
     if (notice === 'no_text') return [scanNotice(app)];
     if (!digest) {
-      if (!paper.hasDoc) return [loading('Reading the text of the paper…')];
+      if (!paper.hasDoc) return [loading('Reading the text of the PDF…')];
       return [setupPrompt(app, 'a reading plan') ??
         el('div', { className: 'empty' }, button('Prepare reading plan', prepare, { className: 'primary' }))];
     }

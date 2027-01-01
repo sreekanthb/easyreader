@@ -25,7 +25,7 @@ export function initChat(app) {
   const input = el('textarea', {
     rows: 1,
     maxLength: MAX_CHARS,
-    ariaLabel: 'Ask about this paper',
+    ariaLabel: 'Ask about this PDF',
     onkeydown(event) {
       // Enter may also end the input of a character, as in Japanese.
       if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -61,7 +61,7 @@ export function initChat(app) {
     form.hidden = !paper;
     input.disabled = !paper?.hasDoc;
     submit.disabled = input.disabled;
-    input.placeholder = paper?.hasDoc ? 'Ask about this paper…' : 'You can ask once the text has been read.';
+    input.placeholder = paper?.hasDoc ? 'Ask about this PDF…' : 'You can ask once the text has been read.';
     showSuggestions();
   });
 }

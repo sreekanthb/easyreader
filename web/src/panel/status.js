@@ -5,7 +5,7 @@ import { state, subscribe } from '../state.js';
 import { scrollTabsToTop } from '../ui.js';
 
 /** What a tab shows while another paper is being opened. */
-export const openingText = ({ name }) => (name ? `Opening “${name}”…` : 'Opening paper…');
+export const openingText = ({ name }) => (name ? `Opening “${name}”…` : 'Opening PDF…');
 
 const tabs = (plan, authors, references) => ({ plan, authors, references });
 const ALL = tabs(true, true, true);

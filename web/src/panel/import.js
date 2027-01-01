@@ -42,7 +42,7 @@ export function initImport(app) {
       start();
     },
   },
-  el('label', {}, 'Link to the PDF, or to the page of the paper', input),
+  el('label', {}, 'Link to any PDF, or to the page of a paper', input),
   el('p', { className: 'muted' }, 'Works with arXiv and most journals and conferences that offer the PDF freely.'),
   status, submit);
 

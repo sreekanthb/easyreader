@@ -6,7 +6,7 @@ import { CardView } from './card.js';
 import { scanNotice } from './plan.js';
 import { openingText } from './status.js';
 
-const EMPTY = 'Select text in the paper to get an explanation, or ask a question below.';
+const EMPTY = 'Select text on the page to get an explanation, or ask a question below.';
 
 /**
  * Returns `{start(type, payload), ask(question)}`; `app` provides agent, goToPage, openStored,

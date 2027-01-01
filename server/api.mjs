@@ -41,7 +41,7 @@ const textLength = content => (isString(content)
 
 function requirePaper(ctx, id) {
   const paper = ctx.store.getPaper(id);
-  if (!paper) throw new HttpError(404, 'not_found', 'This paper is not in the library.');
+  if (!paper) throw new HttpError(404, 'not_found', 'This PDF is not in the library.');
   return paper;
 }
 

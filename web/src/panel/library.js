@@ -26,7 +26,7 @@ export function initLibrary(app) {
   async function render() {
     const papers = await listPapers();
     fillDialog('dlg-library', 'Library', papers.length === 0
-      ? el('p', { className: 'empty' }, 'Papers you open are kept here.')
+      ? el('p', { className: 'empty' }, 'PDFs you open are kept here.')
       : el('ul', { className: 'plain papers' }, papers.map(paper => el('li', {},
         el('div', {},
           el('strong', {}, nameOf(paper)),
@@ -55,7 +55,7 @@ export async function showStart(app) {
       button('Open PDF', () => $('file-input').click(), { className: 'primary' }),
       button('Import from URL', app.openImport)),
     ...(recent.length > 0 ? [
-      el('h3', {}, 'Recent papers'),
+      el('h3', {}, 'Recently opened'),
       el('ul', { className: 'plain' }, recent.map(paper => el('li', {},
         button(nameOf(paper), () => app.openStored(paper.id, nameOf(paper)), { className: 'link' })))),
     ] : []));

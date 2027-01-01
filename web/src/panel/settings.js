@@ -204,7 +204,7 @@ export function initSettings(app) {
 
   function showWelcome() {
     fillDialog('dlg-welcome', "You're using your ChatGPT plan",
-      el('p', {}, `Eligible AI requests in ${APP_NAME} use your ChatGPT plan. When you open a paper, the agent prepares a reading plan and an author overview automatically; the pages of a scan are read first, with one request each. You can review and limit usage in ChatGPT settings.`),
+      el('p', {}, `Eligible AI requests in ${APP_NAME} use your ChatGPT plan. When you open a PDF, the agent prepares a reading plan and an author overview automatically; the pages of a scan are read first, with one request each. You can review and limit usage in ChatGPT settings.`),
       button('Got it', async () => {
         $('dlg-welcome').close();
         await attempt(async () =>

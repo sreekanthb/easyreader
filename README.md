@@ -30,17 +30,17 @@ It runs on your own computer and works with the AI account you already have.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <b>Ask about the whole paper</b><br>
+      <b>Ask about the whole paper or book</b><br>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/chat-dark.webp">
         <img src="docs/images/chat-light.webp" alt="A question in the chat, answered with a short code snippet">
       </picture>
     </td>
     <td width="50%" valign="top">
-      <b>Import a paper from its link</b><br>
+      <b>Import a PDF from its link</b><br>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/import-dark.webp">
-        <img src="docs/images/import-light.webp" alt="The dialog that imports a paper from a web address">
+        <img src="docs/images/import-light.webp" alt="The dialog that imports a PDF from a web address">
       </picture>
     </td>
   </tr>
@@ -49,8 +49,8 @@ It runs on your own computer and works with the AI account you already have.
 - **Papers, books and more:** open any PDF up to 100 MB. For a long book, the reading plan is based on the opening part and the chapter headings; explanations work on every page, and a question brings in the passages that match its words. E-books must be PDFs; EPUB is not supported.
 - **Reading plan:** a short summary, what to know first, and the order in which to read, as a graph or a list.
 - **Explanations:** select a word or a passage to get an explanation, then ask for a simpler or deeper one, a diagram, or a follow-up.
-- **Chat:** ask about the whole paper, for example "explain all the know-first concepts" or "write the method as code".
-- **Authors and references:** who wrote the paper, what else they did, and what a cited work contributes. These lookups use web search if your AI provider offers it.
+- **Chat:** ask about the whole paper or book, for example "explain all the know-first concepts" or "write the method as code".
+- **Authors and references:** who wrote it, what else they did, and what a cited work contributes. These lookups use web search if your AI provider offers it.
 - **Import from URL:** paste a link to a PDF or to the page of a paper, for example on arXiv.
 - **Your instructions:** in **Settings**, tell the agent how to answer you, for example for a beginner or in another language.
 - **Library:** your PDFs and answers are kept, and explanations can build on what you read before.
